@@ -22,7 +22,7 @@ function beforeConfig(): Config {
   c.stores.Diner.stayMin = 45; c.stores.Diner.stayMax = 80;
   c.stores.Steakhouse.stayMin = 110; c.stores.Steakhouse.stayMax = 170;
   c.stores.Movie.stayMin = 140; c.stores.Movie.stayMax = 200;
-  Object.assign(c.career, { baseCustomers: 12, customersPerShift: 3, baseSpawnInterval: 14, spawnIntervalStep: 1, minSpawnInterval: 5, closingMin: 8, closingMax: 40 });
+  Object.assign(c.career, { baseCustomers: 12, customersPerShift: 3, baseSpawnInterval: 14, spawnIntervalStep: 1, minSpawnInterval: 5, closingMin: 8, closingMax: 40, closingSecondsPerPickup: 0, closingPatienceMultiplier: 1 });
   c.economy.parkingRatePerMinute = 2;
   c.career.upgrades.valet.costs = [180, 450, 900];
   c.career.upgrades.lot.costs = [120, 250, 450, 700];

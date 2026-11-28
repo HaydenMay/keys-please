@@ -173,15 +173,19 @@ export class World {
     for (const c of this.cars.values()) if (c.state === 'arriving' || c.state === 'waitingDropoff' || (c.state !== 'parked' && !c.requested && c.state !== 'leaving' && c.state !== 'handoff')) return;
     this.closing = true;
     const K = this.cfg.career;
-    // Stagger the exits (soonest first, one every closingSpacing seconds) so closing is a brisk
-    // stream of pickups rather than everyone walking out at once.
+    // Pace the exits to the crew: one every closingSecondsPerPickup / valets seconds, soonest first,
+    // starting after any pickups already waiting. The end of a shift then flows like the start.
+    const spacing = K.closingSecondsPerPickup / Math.max(1, this.valets.length);
+    const backlog = this.tickets.size;
     const inside = [...this.cars.values()].filter((c) => c.state === 'parked' && !c.requested).sort((a, b) => a.stayLeft - b.stayLeft);
     inside.forEach((c, i) => {
-      const slot = K.closingMin + i * K.closingSpacing + this.rng.range(0, K.closingSpacing * 0.5);
+      const slot = K.closingMin + (backlog + i) * spacing + this.rng.range(0, spacing * 0.3);
       c.stayLeft = Math.min(c.stayLeft, Math.min(slot, K.closingMax));
     });
+    // Late-night patience for everyone already waiting.
+    for (const t of this.tickets.values()) if (!t.angry) t.patience *= K.closingPatienceMultiplier;
     const any = inside.length > 0;
-    if (any) this.emit({ type: 'toast', text: "Closing time! Everyone's heading out", tone: 'info' });
+    if (any) this.emit({ type: 'toast', text: 'Closing time: shoppers start heading out', tone: 'info' });
   }
 
   get shiftOver(): boolean {
@@ -660,7 +664,7 @@ export class World {
 
   private requestPickup(car: Car) {
     car.requested = true;
-    const t: Ticket = { id: this.nextId++, carId: car.id, description: describeCar(car, this.cfg), store: car.store, age: 0, patience: this.cfg.customers.pickupPatience, angry: false };
+    const t: Ticket = { id: this.nextId++, carId: car.id, description: describeCar(car, this.cfg), store: car.store, age: 0, patience: this.cfg.customers.pickupPatience * (this.closing && this.maxArrivals !== null ? this.cfg.career.closingPatienceMultiplier : 1), angry: false };
     car.ticketId = t.id;
     this.tickets.set(t.id, t);
   }

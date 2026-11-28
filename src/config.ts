@@ -135,10 +135,16 @@ export const defaultConfig = {
     minSpawnInterval: 3,
     /** Once the last customer is parked, everyone still inside leaves within this window (seconds). */
     closingMin: 3,
-    /** Seconds between closing-time exits, so they come out one after another, not all at once. */
-    closingSpacing: 3,
+    /**
+     * Seconds of valet work per closing-time pickup. Exits are spaced by this divided by the
+     * number of valets (1 valet: every 12s, 2 valets: every 6s), so the end of a shift flows
+     * at the pace your crew can actually handle, like the start does.
+     */
+    closingSecondsPerPickup: 12,
     /** Nobody stays later than this after closing starts. */
-    closingMax: 30,
+    closingMax: 150,
+    /** After closing, pickup customers are this much more patient (it's late, nobody's rushing). */
+    closingPatienceMultiplier: 1.5,
     /** Speed the game up while nothing needs you (no tickets, orders or cars at the curb). 1 = off. */
     idleFastForward: 4,
     /**
