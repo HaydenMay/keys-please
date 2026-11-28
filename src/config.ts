@@ -163,30 +163,61 @@ export const defaultConfig = {
     valet5: '#2eb872',
   } as Record<string, string>,
   /** Car paint names shown on tickets, and their colors. */
+  // Paints are spread in brightness as well as hue, so neighbors stay apart for colorblind players too.
   carPaints: {
-    Red: '#d64541',
-    Blue: '#3a7bd5',
-    Green: '#3fa34d',
-    Yellow: '#f2c230',
-    White: '#f1f1ee',
-    Black: '#222226',
-    Orange: '#ee7d2b',
-    Purple: '#8e5cc2',
-    Silver: '#a9b0b8',
+    Red: '#c8352f',
+    Blue: '#2a63c9',
+    Green: '#2e8f4e',
+    Yellow: '#f4d23c',
+    White: '#f4f3ee',
+    Black: '#1e1f24',
+    Orange: '#f08a24',
+    Purple: '#7b4cc0',
+    Silver: '#9aa4af',
   } as Record<string, string>,
+  /**
+   * Identifying extras. A car gets at most one; it's named on its ticket.
+   * extraChance = how often a car has any extra; weight = which one.
+   */
+  carExtras: {
+    extraChance: 0.45,
+    roofRack: { label: 'with a roof rack', weight: 1 },
+    roofBox: { label: 'with a roof box', weight: 1 },
+    spoiler: { label: 'with a spoiler', weight: 1 },
+    stripes: { label: 'with racing stripes', weight: 1 },
+    contrastRoof: { label: 'with a {color} roof', weight: 1 },
+  } as { extraChance: number } & Record<string, any>,
+  /** Colors for car details. */
+  carDetail: {
+    glass: '#253a52',
+    tire: '#16171a',
+    headlight: '#fff3c4',
+    taillight: '#e0392f',
+    bed: '#3b3d42',
+    rack: '#24262b',
+    roofBox: '#2c3038',
+    roofBoxLight: '#c3c9d1',
+    lightStripe: '#f6f5f0',
+    darkStripe: '#1c1d22',
+  },
 };
 
 export type Config = typeof defaultConfig;
 
 export type BodyType = 'sedan' | 'SUV' | 'pickup' | 'hatchback' | 'van';
 
-/** Footprint and silhouette per body type (length along the car's forward axis). */
-export const bodyTypes: Record<BodyType, { length: number; width: number; height: number; cabinLength: number; cabinHeight: number; cabinOffset: number }> = {
-  sedan: { length: 4.4, width: 1.8, height: 0.8, cabinLength: 2.2, cabinHeight: 0.55, cabinOffset: -0.2 },
-  SUV: { length: 4.7, width: 2.0, height: 1.1, cabinLength: 2.9, cabinHeight: 0.6, cabinOffset: -0.3 },
-  pickup: { length: 5.2, width: 2.0, height: 1.0, cabinLength: 1.7, cabinHeight: 0.65, cabinOffset: 0.6 },
-  hatchback: { length: 3.8, width: 1.75, height: 0.85, cabinLength: 2.0, cabinHeight: 0.55, cabinOffset: -0.5 },
-  van: { length: 5.0, width: 2.0, height: 1.4, cabinLength: 3.8, cabinHeight: 0.45, cabinOffset: -0.4 },
+/**
+ * Footprint and silhouette per body type (length along the car's forward axis, meters-ish).
+ * From above, the glass cabin's size and position is what tells body types apart:
+ * sedan = cabin in the middle, hatchback = short with cabin at the back, SUV = long cabin to the back,
+ * van = cabin nearly end to end, pickup = cabin up front with an open bed behind.
+ */
+export const bodyTypes: Record<BodyType, { length: number; width: number; height: number; cabinLength: number; cabinHeight: number; cabinOffset: number; bed?: number }> = {
+  sedan: { length: 4.5, width: 1.8, height: 0.62, cabinLength: 2.1, cabinHeight: 0.5, cabinOffset: -0.2 },
+  SUV: { length: 4.8, width: 2.0, height: 0.85, cabinLength: 3.0, cabinHeight: 0.6, cabinOffset: -0.7 },
+  pickup: { length: 5.3, width: 2.0, height: 0.85, cabinLength: 1.6, cabinHeight: 0.6, cabinOffset: 0.75, bed: 2.35 },
+  hatchback: { length: 3.8, width: 1.75, height: 0.65, cabinLength: 2.1, cabinHeight: 0.52, cabinOffset: -0.75 },
+  van: { length: 5.0, width: 2.0, height: 1.05, cabinLength: 4.0, cabinHeight: 0.5, cabinOffset: -0.4 },
 };
 
 const STORAGE_KEY = 'keys-please.config.v1';

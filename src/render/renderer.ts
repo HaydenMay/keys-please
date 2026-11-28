@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bodyTypes, type Config } from '../config';
 import { shortestPath, type Point } from '../sim/graph';
 import type { Car, World } from '../sim/world';
+import { buildCar } from './carMesh';
 import { ribbonGeometry, smoothCorners } from './ribbon';
 
 interface CarView {
@@ -243,32 +244,9 @@ export class LotRenderer {
   }
 
   private makeCar(car: Car): CarView {
+    const built = buildCar({ body: car.body, paint: car.paint, extra: car.extra }, this.cfg);
+    const group = built.group;
     const spec = bodyTypes[car.body];
-    const paint = this.cfg.carPaints[car.paint] ?? '#888888';
-    const group = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.5, metalness: 0.1 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(spec.length, spec.height, spec.width), bodyMat);
-    body.position.y = spec.height / 2 + 0.15;
-    body.castShadow = true;
-    group.add(body);
-    const cabinColor = new THREE.Color(paint).lerp(new THREE.Color('#1b2a38'), 0.55);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(spec.cabinLength, spec.cabinHeight, spec.width * 0.86), new THREE.MeshStandardMaterial({ color: cabinColor, roughness: 0.3 }));
-    cabin.position.set(spec.cabinOffset, spec.height + 0.15 + spec.cabinHeight / 2, 0);
-    cabin.castShadow = true;
-    group.add(cabin);
-    const lights = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.25, spec.width * 0.8), new THREE.MeshBasicMaterial({ color: '#fff6c8' }));
-    lights.position.set(spec.length / 2 + 0.02, spec.height / 2 + 0.2, 0);
-    group.add(lights);
-    if (car.rack) {
-      const rack = new THREE.Mesh(new THREE.BoxGeometry(spec.cabinLength * 0.9, 0.12, spec.width * 0.95), new THREE.MeshStandardMaterial({ color: '#2a2a2a' }));
-      rack.position.set(spec.cabinOffset, spec.height + 0.15 + spec.cabinHeight + 0.08, 0);
-      group.add(rack);
-      for (const side of [-1, 1]) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(spec.cabinLength * 0.95, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: '#111111' }));
-        bar.position.set(spec.cabinOffset, spec.height + 0.15 + spec.cabinHeight + 0.18, side * spec.width * 0.42);
-        group.add(bar);
-      }
-    }
     const ringGeo = new THREE.RingGeometry(Math.max(spec.length, spec.width) * 0.62, Math.max(spec.length, spec.width) * 0.72, 40);
     const ringMat = (c: string) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
     const awaitRing = new THREE.Mesh(ringGeo, ringMat(this.cfg.colors.awaitingRing));
@@ -280,8 +258,8 @@ export class LotRenderer {
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshBasicMaterial({ color: this.cfg.colors.waitingMarker }));
     marker.position.y = 3.2;
     const storeColor = this.cfg.stores[car.store]?.color ?? '#ffffff';
-    const storeDot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), new THREE.MeshBasicMaterial({ color: storeColor }));
-    storeDot.position.set(spec.cabinOffset, spec.height + 0.15 + spec.cabinHeight + (car.rack ? 0.3 : 0.06), 0);
+    const storeDot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 20), new THREE.MeshBasicMaterial({ color: storeColor }));
+    storeDot.position.set(built.roofX, built.topY + 0.05, 0);
     group.add(storeDot);
     const view: CarView = { group, awaitRing, marker, requestedRing, storeDot };
     this.dynamicGroup.add(group, awaitRing, requestedRing, marker);

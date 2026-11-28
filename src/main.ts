@@ -105,7 +105,7 @@ const ranges: Record<string, [number, number, number]> = {
   spawnInterval: [2, 40, 0.5], spawnJitter: [0, 15, 0.5], startParked: [0, 30, 1],
   pickupPatience: [5, 180, 5], dropoffPatience: [5, 180, 5], streetPatience: [5, 180, 5], maxTip: [0, 100, 1], minTip: [0, 50, 1], handoffTime: [0, 5, 0.1], laneHandoffAfter: [0, 30, 0.5],
   stallsPerRow: [2, 16, 1], rowPairs: [1, 3, 1], stallWidth: [2.4, 4, 0.1], stallDepth: [4.5, 7, 0.1], aisleWidth: [5, 10, 0.5], sideLaneWidth: [5, 10, 0.5], curbSpots: [1, 6, 1], pickupOnlySpots: [0, 3, 1],
-  padding: [0, 6, 0.5], closingMin: [0, 60, 1], closingSpacing: [0, 15, 0.5], closingMax: [0, 120, 1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
+  padding: [0, 6, 0.5], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSpacing: [0, 15, 0.5], closingMax: [0, 120, 1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
 };
 const needsRestart = new Set(['count', 'startParked', 'stallsPerRow', 'rowPairs', 'stallWidth', 'stallDepth', 'aisleWidth', 'sideLaneWidth', 'curbSpots', 'pickupOnlySpots']);
 
@@ -116,13 +116,13 @@ function addFolder(parent: GUI, name: string, obj: Record<string, any>) {
     const val = obj[key];
     if (typeof val === 'object' && val !== null) { addFolder(folder, key, val); continue; }
     let ctrl;
-    if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || key === 'color') ctrl = folder.addColor(obj, key);
+    if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || name === 'carDetail' || key === 'color') ctrl = folder.addColor(obj, key);
     else if (key === 'valetMode') ctrl = folder.add(obj, key, ['queue', 'tap', 'draw']);
     else if (typeof val === 'number' && ranges[key]) ctrl = folder.add(obj, key, ...ranges[key]);
     else ctrl = folder.add(obj, key);
     if (needsRestart.has(key)) ctrl.name(`${key} ↻`);
     ctrl.onFinishChange(() => {
-      if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || key === 'color' || key === 'showGraph') view.rebuildStatic();
+      if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || name === 'carDetail' || key === 'color' || key === 'showGraph') view.rebuildStatic();
       if (name === 'view') view.resize();
       if (key === 'valetMode') hud.refreshMode();
     });

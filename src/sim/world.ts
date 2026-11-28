@@ -2,6 +2,7 @@
 // except through the command methods (assignValet, commitDrive, walkValetTo).
 
 import { bodyTypes, type BodyType, type Config } from '../config';
+import { describeLook, extraIds } from './carLook';
 import { buildLot, nearestNode, routeFromDrawing, shortestPath, type LotLayout, type LotNode, type Point } from './graph';
 import { makeRng, type Rng } from './rng';
 
@@ -12,7 +13,8 @@ export interface Car {
   id: number;
   paint: string;
   body: BodyType;
-  rack: boolean;
+  /** Identifying extra (a key of cfg.carExtras), or null. */
+  extra: string | null;
   /** Reason for visit (a key of cfg.stores). */
   store: string;
   /** Seconds spent parked, for the parking fee. */
@@ -95,8 +97,8 @@ export interface DrivePlan {
 
 export const MOVING: ReadonlySet<CarState> = new Set(['arriving', 'driving', 'leaving']);
 
-export function describeCar(car: Pick<Car, 'paint' | 'body' | 'rack'>): string {
-  return `${car.paint} ${car.body}${car.rack ? ' with a roof rack' : ''}`;
+export function describeCar(car: Pick<Car, 'paint' | 'body' | 'extra'>, cfg: Config): string {
+  return describeLook(car.paint, car.body, car.extra, cfg);
 }
 
 export class World {
@@ -480,22 +482,31 @@ export class World {
     return n;
   }
 
+  private pickExtra(ids: string[]): string {
+    const ex = this.cfg.carExtras as Record<string, any>;
+    const total = ids.reduce((a, id) => a + Math.max(0, ex[id].weight ?? 1), 0);
+    let r = this.rng.next() * total;
+    for (const id of ids) { r -= Math.max(0, ex[id].weight ?? 1); if (r <= 0) return id; }
+    return ids[0];
+  }
+
   private makeCar(x: number, z: number, heading: number): Car {
     const paints = Object.keys(this.cfg.carPaints);
     const bodies = Object.keys(bodyTypes) as BodyType[];
     let paint = paints[0];
     let body = bodies[0];
-    let rack = false;
+    let extra: string | null = null;
+    const extras = extraIds(this.cfg);
     // Every car on the lot must be identifiable: never two identical looks at once.
     for (let tries = 0; tries < 60; tries++) {
       paint = this.rng.pick(paints);
       body = this.rng.pick(bodies);
-      rack = this.rng.next() < 0.25;
-      const clash = [...this.cars.values()].some((c) => c.paint === paint && c.body === body && c.rack === rack);
+      extra = extras.length && this.rng.next() < this.cfg.carExtras.extraChance ? this.pickExtra(extras) : null;
+      const clash = [...this.cars.values()].some((c) => c.paint === paint && c.body === body && c.extra === extra);
       if (!clash) break;
     }
     const car: Car = {
-      id: this.nextId++, paint, body, rack, store: this.pickStore(), parkedTime: 0, x, z, heading, state: 'arriving', nodeId: -1, route: [], routeIdx: 0,
+      id: this.nextId++, paint, body, extra, store: this.pickStore(), parkedTime: 0, x, z, heading, state: 'arriving', nodeId: -1, route: [], routeIdx: 0,
       reverseSegment: -1, destNode: -1, yieldTimer: 0, blockedBy: null, stayLeft: 0, requested: false, ticketId: null,
       valetId: null, claimedBy: null, queuedBy: null, retryOrder: null, waitingForCurb: false, curbWait: 0, handoffLeft: 0,
     };
@@ -645,7 +656,7 @@ export class World {
 
   private requestPickup(car: Car) {
     car.requested = true;
-    const t: Ticket = { id: this.nextId++, carId: car.id, description: describeCar(car), store: car.store, age: 0, patience: this.cfg.customers.pickupPatience, angry: false };
+    const t: Ticket = { id: this.nextId++, carId: car.id, description: describeCar(car, this.cfg), store: car.store, age: 0, patience: this.cfg.customers.pickupPatience, angry: false };
     car.ticketId = t.id;
     this.tickets.set(t.id, t);
   }
