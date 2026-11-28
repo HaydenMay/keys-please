@@ -56,6 +56,7 @@ export class Hud {
     bank: number;
     nextShift: number;
     nextCustomers: number;
+    newCarDetails: string[];
     items: { id: string; name: string; description: string; current: string; cost: number | null; affordable: boolean }[];
     onBuy: (id: string) => void;
     onNext: () => void;
@@ -76,6 +77,7 @@ export class Hud {
       <div class="bank">Bank: <b>$${o.bank}</b></div>
       <h3>Upgrades</h3>
       <div class="upgrades">${items}</div>
+      ${o.newCarDetails.length ? `<div class="heads-up">New next shift: cars with <b>${o.newCarDetails.join('</b> and <b>')}</b>. Check tickets closely!</div>` : ''}
       <button class="next">Start shift ${o.nextShift} (${o.nextCustomers} customers)</button>
     </div>`;
     shop.querySelectorAll<HTMLButtonElement>('.upgrade button').forEach((b) => b.addEventListener('click', () => o.onBuy(b.dataset.id!)));

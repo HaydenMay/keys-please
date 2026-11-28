@@ -119,6 +119,9 @@ export class World {
   arrivals = 0;
   /** Career: last customer is parked, so everyone else is heading out. */
   closing = false;
+  /** Career: which car extras can appear this shift, and how often (null = all, at carExtras.extraChance). */
+  allowedExtras: string[] | null = null;
+  extraChance: number | null = null;
   /** Career upgrade "Key board": show store-colored roof dots on parked cars. */
   showStoreDots = true;
   /** Career upgrade: valet walking speed multiplier. */
@@ -496,12 +499,13 @@ export class World {
     let paint = paints[0];
     let body = bodies[0];
     let extra: string | null = null;
-    const extras = extraIds(this.cfg);
+    const extras = this.allowedExtras ?? extraIds(this.cfg);
+    const chance = this.extraChance ?? this.cfg.carExtras.extraChance;
     // Every car on the lot must be identifiable: never two identical looks at once.
     for (let tries = 0; tries < 60; tries++) {
       paint = this.rng.pick(paints);
       body = this.rng.pick(bodies);
-      extra = extras.length && this.rng.next() < this.cfg.carExtras.extraChance ? this.pickExtra(extras) : null;
+      extra = extras.length && this.rng.next() < chance ? this.pickExtra(extras) : null;
       const clash = [...this.cars.values()].some((c) => c.paint === paint && c.body === body && c.extra === extra);
       if (!clash) break;
     }

@@ -2,6 +2,7 @@
 // always-available upgrades between shifts. No randomness in what's offered.
 
 import type { Config } from './config';
+import { extraIds, extraLabel } from './sim/carLook';
 import type { World } from './sim/world';
 
 export interface CareerState {
@@ -86,6 +87,9 @@ export function setupWorld(world: World, cfg: Config, state: CareerState) {
   world.maxArrivals = customersThisShift(cfg, state);
   world.walkMultiplier = 1 + 0.15 * level(state, 'shoes');
   world.showStoreDots = level(state, 'keyboard') > 0;
+  const ex = extrasForShift(cfg, state.shift);
+  world.allowedExtras = ex.allowed;
+  world.extraChance = ex.chance;
 }
 
 /** Short "what you have now" text for the shop. */
@@ -102,4 +106,22 @@ export function currentLevelText(cfg: Config, state: CareerState, id: string): s
     case 'express': return level(state, 'express') ? '1 express spot' : 'none';
     default: return `level ${level(state, id)}`;
   }
+}
+
+/** Car extras that can appear in a given shift, and how often. */
+export function extrasForShift(cfg: Config, shift: number): { allowed: string[]; chance: number } {
+  const unlocks = cfg.career.extraUnlocks;
+  const allowed = extraIds(cfg).filter((id) => (unlocks[id] ?? 1) <= shift);
+  if (!allowed.length) return { allowed, chance: 0 };
+  const first = Math.min(...allowed.map((id) => unlocks[id] ?? 1));
+  const chance = Math.min(cfg.carExtras.extraChance, cfg.career.extraChanceStart + cfg.career.extraChancePerShift * (shift - first));
+  return { allowed, chance };
+}
+
+/** Plain-language names of extras that first appear in this shift, for the shop's heads-up. */
+export function newExtrasText(cfg: Config, shift: number): string[] {
+  const unlocks = cfg.career.extraUnlocks;
+  return extraIds(cfg)
+    .filter((id) => unlocks[id] === shift)
+    .map((id) => (id === 'contrastRoof' ? 'white or black roofs' : extraLabel(id, 'Red', cfg).replace(/^with /, '')));
 }

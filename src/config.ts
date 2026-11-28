@@ -141,6 +141,14 @@ export const defaultConfig = {
     closingMax: 30,
     /** Speed the game up while nothing needs you (no tickets, orders or cars at the curb). 1 = off. */
     idleFastForward: 4,
+    /**
+     * Cars start plain ("Red sedan") and gain identifying extras as shifts go on.
+     * Shift number at which each extra starts appearing (sandbox mode always uses all of them).
+     */
+    extraUnlocks: { contrastRoof: 3, stripes: 3, roofRack: 4, spoiler: 5, roofBox: 5 } as Record<string, number>,
+    /** Chance a car has an extra in the first shift extras appear, and how much it rises per shift after (capped at carExtras.extraChance). */
+    extraChanceStart: 0.2,
+    extraChancePerShift: 0.1,
     startValets: 1,
     startCurbSpots: 2,
     /** Lot layouts by level: [stalls per row, row pairs]. Level 0 = 4×1 = 8 stalls. */

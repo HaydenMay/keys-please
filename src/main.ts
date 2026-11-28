@@ -1,7 +1,7 @@
 import GUI from 'lil-gui';
 import './style.css';
 import { clearSavedConfig, defaultConfig, loadConfig, saveConfig } from './config';
-import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld } from './career';
+import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, newExtrasText, nextCost, saveCareer, setupWorld } from './career';
 import { InputController } from './input';
 import { LotRenderer } from './render/renderer';
 import { randomSeed } from './sim/rng';
@@ -68,6 +68,7 @@ function endShift() {
       bank: career.bank,
       nextShift: career.shift,
       nextCustomers: customersThisShift(cfg, career),
+      newCarDetails: newExtrasText(cfg, career.shift),
       items: Object.entries(cfg.career.upgrades).map(([id, u]) => {
         const cost = nextCost(cfg, career, id);
         return { id, name: u.name, description: u.description, current: currentLevelText(cfg, career, id), cost, affordable: cost !== null && career.bank >= cost };
@@ -105,7 +106,7 @@ const ranges: Record<string, [number, number, number]> = {
   spawnInterval: [2, 40, 0.5], spawnJitter: [0, 15, 0.5], startParked: [0, 30, 1],
   pickupPatience: [5, 180, 5], dropoffPatience: [5, 180, 5], streetPatience: [5, 180, 5], maxTip: [0, 100, 1], minTip: [0, 50, 1], handoffTime: [0, 5, 0.1], laneHandoffAfter: [0, 30, 0.5],
   stallsPerRow: [2, 16, 1], rowPairs: [1, 3, 1], stallWidth: [2.4, 4, 0.1], stallDepth: [4.5, 7, 0.1], aisleWidth: [5, 10, 0.5], sideLaneWidth: [5, 10, 0.5], curbSpots: [1, 6, 1], pickupOnlySpots: [0, 3, 1],
-  padding: [0, 6, 0.5], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSpacing: [0, 15, 0.5], closingMax: [0, 120, 1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
+  padding: [0, 6, 0.5], extraChanceStart: [0, 1, 0.05], extraChancePerShift: [0, 0.5, 0.05], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSpacing: [0, 15, 0.5], closingMax: [0, 120, 1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
 };
 const needsRestart = new Set(['count', 'startParked', 'stallsPerRow', 'rowPairs', 'stallWidth', 'stallDepth', 'aisleWidth', 'sideLaneWidth', 'curbSpots', 'pickupOnlySpots']);
 
