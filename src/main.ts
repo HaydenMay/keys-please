@@ -1,7 +1,7 @@
 import GUI from 'lil-gui';
 import './style.css';
 import { clearSavedConfig, defaultConfig, loadConfig, saveConfig } from './config';
-import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, newExtrasText, nextCost, saveCareer, setupWorld } from './career';
+import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld } from './career';
 import { InputController } from './input';
 import { LotRenderer } from './render/renderer';
 import { randomSeed } from './sim/rng';
@@ -68,7 +68,6 @@ function endShift() {
       bank: career.bank,
       nextShift: career.shift,
       nextCustomers: customersThisShift(cfg, career),
-      newCarDetails: newExtrasText(cfg, career.shift),
       items: Object.entries(cfg.career.upgrades).map(([id, u]) => {
         const cost = nextCost(cfg, career, id);
         return { id, name: u.name, description: u.description, current: currentLevelText(cfg, career, id), cost, affordable: cost !== null && career.bank >= cost };

@@ -2,7 +2,7 @@
 // always-available upgrades between shifts. No randomness in what's offered.
 
 import type { Config } from './config';
-import { extraIds, extraLabel } from './sim/carLook';
+import { extraIds } from './sim/carLook';
 import type { World } from './sim/world';
 
 export interface CareerState {
@@ -116,12 +116,4 @@ export function extrasForShift(cfg: Config, shift: number): { allowed: string[];
   const first = Math.min(...allowed.map((id) => unlocks[id] ?? 1));
   const chance = Math.min(cfg.carExtras.extraChance, cfg.career.extraChanceStart + cfg.career.extraChancePerShift * (shift - first));
   return { allowed, chance };
-}
-
-/** Plain-language names of extras that first appear in this shift, for the shop's heads-up. */
-export function newExtrasText(cfg: Config, shift: number): string[] {
-  const unlocks = cfg.career.extraUnlocks;
-  return extraIds(cfg)
-    .filter((id) => unlocks[id] === shift)
-    .map((id) => (id === 'contrastRoof' ? 'white or black roofs' : extraLabel(id, 'Red', cfg).replace(/^with /, '')));
 }
