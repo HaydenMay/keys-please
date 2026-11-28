@@ -168,13 +168,14 @@ export class World {
     for (const c of this.cars.values()) if (c.state === 'arriving' || c.state === 'waitingDropoff' || (c.state !== 'parked' && !c.requested && c.state !== 'leaving' && c.state !== 'handoff')) return;
     this.closing = true;
     const K = this.cfg.career;
-    let any = false;
-    for (const c of this.cars.values()) {
-      if (c.state === 'parked' && !c.requested) {
-        c.stayLeft = Math.min(c.stayLeft, this.rng.range(K.closingMin, K.closingMax));
-        any = true;
-      }
-    }
+    // Stagger the exits (soonest first, one every closingSpacing seconds) so closing is a brisk
+    // stream of pickups rather than everyone walking out at once.
+    const inside = [...this.cars.values()].filter((c) => c.state === 'parked' && !c.requested).sort((a, b) => a.stayLeft - b.stayLeft);
+    inside.forEach((c, i) => {
+      const slot = K.closingMin + i * K.closingSpacing + this.rng.range(0, K.closingSpacing * 0.5);
+      c.stayLeft = Math.min(c.stayLeft, Math.min(slot, K.closingMax));
+    });
+    const any = inside.length > 0;
     if (any) this.emit({ type: 'toast', text: "Closing time! Everyone's heading out", tone: 'info' });
   }
 

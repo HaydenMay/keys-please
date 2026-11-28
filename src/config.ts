@@ -135,7 +135,10 @@ export const defaultConfig = {
     minSpawnInterval: 3,
     /** Once the last customer is parked, everyone still inside leaves within this window (seconds). */
     closingMin: 3,
-    closingMax: 10,
+    /** Seconds between closing-time exits, so they come out one after another, not all at once. */
+    closingSpacing: 3,
+    /** Nobody stays later than this after closing starts. */
+    closingMax: 30,
     /** Speed the game up while nothing needs you (no tickets, orders or cars at the curb). 1 = off. */
     idleFastForward: 4,
     startValets: 1,

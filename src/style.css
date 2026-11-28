@@ -54,7 +54,8 @@ button:active { background: #3a414c; }
 @media (orientation: portrait) {
   #main { flex-direction: column; }
   /* Portrait: every pickup stays visible in a wrapping grid under the lot (scrolls only if huge). */
-  #side { width: auto; height: auto; min-height: 64px; max-height: 34dvh; flex-direction: column; padding: 6px 8px; }
+  /* Fixed height so the lot never resizes as tickets come and go; extra tickets scroll (with a '▼ N more' hint). */
+  #side { width: auto; height: 27dvh; flex: none; flex-direction: column; padding: 6px 8px; }
   #tickets { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
   #stats { font-size: 12px; }
   #toasts { bottom: 136px; left: 50%; }

@@ -153,3 +153,9 @@ npm run pacing -- 6 8 --after-only # just the current config
 npm run stress                     # deadlock matrix + scripted curb jam
 npm run career-sim -- 10           # one bot career, shift by shift
 ```
+
+## 7. Follow-up from Hayden's playtest videos (shifts 5–6)
+
+- **Bug fixed:** with about 9+ pickup tickets, the portrait ticket panel grew until the play area was wider than tall, which flipped the lot sideways mid-shift. Rotation now follows the phone's orientation, and the portrait ticket panel has a fixed height (27% of the screen) so the lot never resizes. Extra tickets scroll, with the "▼ N more" hint.
+- **Closing rush staggered:** closing time used to send everyone out within 3–10 s, which produced walls of 9–11 tickets at the end of shift 6. Exits are now staggered: soonest first, one every `career.closingSpacing` (3 s), capped at `closingMax` (30 s).
+  - Bot results: peak open requests dropped from 9.1 to 5.8 and angry customers fell to about 0. Shifts were also slightly shorter (13.8 min for 6 shifts) and earned more (8.8 upgrades over 6 shifts).

@@ -87,7 +87,8 @@ export class LotRenderer {
     const h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h);
     this.renderer.setClearColor(this.cfg.colors.background);
-    this.portrait = h > w && this.cfg.view.rotateInPortrait;
+    // Decide by the phone's orientation, not the canvas: the ticket panel growing must never flip the lot.
+    this.portrait = window.innerHeight > window.innerWidth && this.cfg.view.rotateInPortrait;
     const b = this.world.lot.bounds;
     const cx = (b.minX + b.maxX) / 2;
     const cz = (b.minZ + b.maxZ) / 2;
