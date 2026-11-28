@@ -74,7 +74,8 @@ export function applyCareer(cfg: Config, state: CareerState) {
   cfg.lot.stallsPerRow = perRow;
   cfg.lot.rowPairs = pairs;
   cfg.lot.curbSpots = C.startCurbSpots + level(state, 'curb');
-  cfg.lot.pickupOnlySpots = 0;
+  // Express curb spot converts an existing curb spot (always leaves at least one for drop-offs).
+  cfg.lot.pickupOnlySpots = Math.min(level(state, 'express'), Math.max(0, cfg.lot.curbSpots - 1));
   cfg.valet.count = C.startValets + level(state, 'valet');
   cfg.traffic.spawnInterval = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalStep * (state.shift - 1));
   cfg.traffic.startParked = 0;
@@ -84,6 +85,7 @@ export function applyCareer(cfg: Config, state: CareerState) {
 export function setupWorld(world: World, cfg: Config, state: CareerState) {
   world.maxArrivals = customersThisShift(cfg, state);
   world.walkMultiplier = 1 + 0.15 * level(state, 'shoes');
+  world.showStoreDots = level(state, 'keyboard') > 0;
 }
 
 /** Short "what you have now" text for the shop. */
@@ -96,6 +98,8 @@ export function currentLevelText(cfg: Config, state: CareerState, id: string): s
     }
     case 'curb': return `${cfg.career.startCurbSpots + level(state, 'curb')} curb spots`;
     case 'shoes': return `+${15 * level(state, 'shoes')}% speed`;
+    case 'keyboard': return level(state, 'keyboard') ? 'roof colors on' : 'memory only';
+    case 'express': return level(state, 'express') ? '1 express spot' : 'none';
     default: return `level ${level(state, id)}`;
   }
 }

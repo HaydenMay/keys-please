@@ -2,7 +2,7 @@
 // never sits with requests waiting while nothing moves for longer than STALL_LIMIT seconds.
 // Usage: npm run stress
 //
-// Matrix: 1–4 valets × 1–3 curb spots × small/large lot × slow/fast/flood arrivals,
+// Matrix: 1–4 valets × 1–3 curb spots (with/without an express pickup spot) × small/large lot × slow/fast/flood arrivals,
 // played by three bots: tidy (sensible orders), chaotic (random spots, random curb spots,
 // wrong cars, cancellations) and lazy (only acts every few seconds).
 // Plus a scripted scenario: the curb is full of drop-offs while every valet brings a pickup.
@@ -50,8 +50,9 @@ function step(w: World, bot: Bot, rand: () => number) {
 
 interface Result { finished: boolean; worstStall: number; simTime: number; served: number; lost: number }
 
-function runShift(cfg: Config, seed: number, bot: Bot, customers: number): Result {
+function runShift(cfg: Config, seed: number, bot: Bot, customers: number, express = 0): Result {
   const career = newCareer();
+  career.levels.express = express;
   applyCareer(cfg, career);
   const w = new World(cfg, seed);
   setupWorld(w, cfg, career);
@@ -91,15 +92,17 @@ for (const valets of [1, 2, 3, 4]) {
     for (const lotLevel of [0, 4]) {
       for (const spawn of [8, 4, 1.5]) {
         for (const bot of ['tidy', 'chaotic', 'lazy'] as Bot[]) {
+          for (const express of curb > 1 ? [0, 1] : [0]) {
           for (let seed = 1; seed <= 3; seed++) {
             const cfg = matrixConfig(valets, curb, lotLevel, spawn);
-            const r = runShift(cfg, seed * 1000 + valets * 100 + curb * 10 + lotLevel, bot, 30);
+            const r = runShift(cfg, seed * 1000 + valets * 100 + curb * 10 + lotLevel, bot, 30, express);
             runs++;
             worstStall = Math.max(worstStall, r.worstStall);
             if (!r.finished || r.worstStall > STALL_LIMIT) {
               failures++;
-              fails.push(`valets ${valets} curb ${curb} lot ${lotLevel} spawn ${spawn}s bot ${bot} seed ${seed}: ${r.finished ? 'finished' : 'DID NOT FINISH'} after ${r.simTime.toFixed(0)}s, worst stall ${r.worstStall.toFixed(1)}s, served ${r.served}, lost ${r.lost}`);
+              fails.push(`valets ${valets} curb ${curb} express ${express} lot ${lotLevel} spawn ${spawn}s bot ${bot} seed ${seed}: ${r.finished ? 'finished' : 'DID NOT FINISH'} after ${r.simTime.toFixed(0)}s, worst stall ${r.worstStall.toFixed(1)}s, served ${r.served}, lost ${r.lost}`);
             }
+          }
           }
         }
       }

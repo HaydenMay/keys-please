@@ -130,7 +130,9 @@ A **second, smaller jam** turned up while building this iteration. If a queued c
   - pickups that only show the description once the customer reaches the desk.
 - **Is the closing rush still needed** at 3–10 s, or is it now short enough to drop?
 
-## 5. Upgrade ideas (proposed, not built)
+## 5. Upgrade ideas
+
+**Update:** Key board ($70) and Express curb spot ($110) are now built. Express converts one existing curb spot, so it's a trade-off, not free capacity. Pickups use the express spot first, and arrivals only count regular spots. The deadlock stress test covers it (1,080 shifts, all finished).
 
 These follow the brief's rule that upgrades should make the game more interesting, not just easier. Each one changes *how* you operate:
 

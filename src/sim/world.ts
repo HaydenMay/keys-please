@@ -117,6 +117,8 @@ export class World {
   arrivals = 0;
   /** Career: last customer is parked, so everyone else is heading out. */
   closing = false;
+  /** Career upgrade "Key board": show store-colored roof dots on parked cars. */
+  showStoreDots = true;
   /** Career upgrade: valet walking speed multiplier. */
   walkMultiplier = 1;
 
@@ -426,7 +428,7 @@ export class World {
       this.emit({ type: 'toast', text: 'A driver gave up waiting on the street', tone: 'bad' });
     }
     // Arrivals may only take a curb spot that isn't needed by a pickup already on its way.
-    while (this.queue > 0 && this.freeCurbCount() > this.curbDemand()) {
+    while (this.queue > 0 && this.freeDropoffCurbs() > Math.max(0, this.curbDemand() - this.freePickupOnlyCurbs())) {
       const spot = this.lot.dropoffCurbs.map((id) => this.lot.nodes[id]).find((n) => n.occupant === null);
       if (!spot) break;
       this.streetQueue.shift();
@@ -453,8 +455,17 @@ export class World {
     return entries[0][0];
   }
 
-  private freeCurbCount(): number {
-    return this.lot.curbs.filter((id) => this.lot.nodes[id].occupant === null && this.lot.nodes[id].reservedFor === null).length;
+  private isFree(id: number): boolean {
+    return this.lot.nodes[id].occupant === null && this.lot.nodes[id].reservedFor === null;
+  }
+
+  private freeDropoffCurbs(): number {
+    return this.lot.dropoffCurbs.filter((id) => this.isFree(id)).length;
+  }
+
+  /** Free express (pickup-only) curb spots. Pickups use these first, so they don't compete with arrivals. */
+  private freePickupOnlyCurbs(): number {
+    return this.lot.curbs.filter((id) => !this.lot.dropoffCurbs.includes(id) && this.isFree(id)).length;
   }
 
   /** Pickups headed for the curb: queued, being fetched, driving there, or waiting in the lane. */
@@ -777,6 +788,9 @@ export class World {
   private freeCurb(car: Car, preferred: number): LotNode | null {
     const open = this.lot.curbs.map((id) => this.lot.nodes[id]).filter((n) => n.occupant === null && n.reservedFor === null);
     if (!open.length) return null;
+    // Express (pickup-only) spots first, keeping regular spots free for arrivals.
+    const express = open.find((n) => !this.lot.dropoffCurbs.includes(n.id));
+    if (express) return express;
     const pref = open.find((n) => n.id === preferred);
     if (pref) return pref;
     return open.reduce((a, b) => (Math.hypot(a.x - car.x, a.z - car.z) <= Math.hypot(b.x - car.x, b.z - car.z) ? a : b));

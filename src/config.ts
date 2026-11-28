@@ -147,6 +147,8 @@ export const defaultConfig = {
       lot: { name: 'Expand the lot', description: 'More stalls', costs: [80, 160, 280, 420] },
       curb: { name: 'Widen the curb', description: '+1 curb spot', costs: [90, 180, 300] },
       shoes: { name: 'Running shoes', description: '+15% valet walking speed', costs: [60, 120, 200] },
+      keyboard: { name: 'Key board', description: "Parked cars show their store's color on the roof", costs: [70] },
+      express: { name: 'Express curb spot', description: 'Turns one curb spot into pickups-only', costs: [110] },
     } as Record<string, { name: string; description: string; costs: number[] }>,
   },
   /** One color per valet; their order badges use the same color. */

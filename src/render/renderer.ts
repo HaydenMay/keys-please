@@ -335,7 +335,7 @@ export class LotRenderer {
         v.awaitRing.scale.set(s, s, s);
         v.awaitRing.position.set(car.x, 0.05, car.z);
       }
-      v.storeDot.visible = this.cfg.view.storeDotOnParked && (car.state === 'parked' || car.state === 'curbQueue' || car.state === 'driving');
+      v.storeDot.visible = this.cfg.view.storeDotOnParked && w.showStoreDots && (car.state === 'parked' || car.state === 'curbQueue' || car.state === 'driving');
       v.requestedRing.visible = this.cfg.view.highlightRequestedCars && car.requested && car.state === 'parked';
       v.requestedRing.position.set(car.x, 0.04, car.z);
       v.marker.visible = car.state === 'waitingDropoff' && car.claimedBy === null;
