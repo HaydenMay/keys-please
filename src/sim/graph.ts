@@ -36,7 +36,7 @@ export interface LotLayout {
   laneLeftX: number;
   laneRightX: number;
   aisles: { z: number }[];
-  stallRects: { x: number; z: number; w: number; d: number; heading: number }[];
+  stallRects: { x: number; z: number; w: number; d: number; heading: number; closed: boolean }[];
 }
 
 export function buildLot(cfg: Config): LotLayout {
@@ -52,7 +52,13 @@ export function buildLot(cfg: Config): LotLayout {
     nodes[b].neighbors.push(a);
   };
 
-  const n = Math.max(2, Math.round(L.stallsPerRow));
+  // Rows are always laid out at least layoutRowLength long; columns beyond the active
+  // stallsPerRow are coned off (closed), so the lot visibly grows into them as you expand.
+  const active = Math.max(2, Math.round(L.stallsPerRow));
+  const n = Math.max(active, Math.round(L.layoutRowLength));
+  // Open the columns nearest the middle (closest to the desk) first.
+  const order = [...Array(n).keys()].sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b);
+  const openCols = new Set(order.slice(0, active));
   const pairs = Math.max(1, Math.round(L.rowPairs));
   const x0 = L.sideLaneWidth;
   const laneLeftX = L.sideLaneWidth / 2;
@@ -115,16 +121,21 @@ export function buildLot(cfg: Config): LotLayout {
       prev = a;
       // Row above the aisle: cars nose toward the mall (−z).
       const topZ = zTop + L.stallDepth / 2;
-      const s1 = add(colX(i), topZ, 'stall', -Math.PI / 2);
-      link(a, s1);
-      stalls.push(s1);
-      stallRects.push({ x: colX(i), z: topZ, w: L.stallWidth, d: L.stallDepth, heading: -Math.PI / 2 });
+      const open = openCols.has(i);
+      if (open) {
+        const s1 = add(colX(i), topZ, 'stall', -Math.PI / 2);
+        link(a, s1);
+        stalls.push(s1);
+      }
+      stallRects.push({ x: colX(i), z: topZ, w: L.stallWidth, d: L.stallDepth, heading: -Math.PI / 2, closed: !open });
       // Row below the aisle: cars nose away from the mall (+z).
       const botZ = aisleZ + L.aisleWidth / 2 + L.stallDepth / 2;
-      const s2 = add(colX(i), botZ, 'stall', Math.PI / 2);
-      link(a, s2);
-      stalls.push(s2);
-      stallRects.push({ x: colX(i), z: botZ, w: L.stallWidth, d: L.stallDepth, heading: Math.PI / 2 });
+      if (open) {
+        const s2 = add(colX(i), botZ, 'stall', Math.PI / 2);
+        link(a, s2);
+        stalls.push(s2);
+      }
+      stallRects.push({ x: colX(i), z: botZ, w: L.stallWidth, d: L.stallDepth, heading: Math.PI / 2, closed: !open });
     }
     link(prev, right);
   }
@@ -140,7 +151,7 @@ export function buildLot(cfg: Config): LotLayout {
     dropoffCurbs,
     entry,
     exit,
-    bounds: { minX: 0, maxX: W, minZ: -5, maxZ },
+    bounds: { minX: 0, maxX: W, minZ: -L.mallVisible, maxZ },
     desk: { x: W / 2, z: 1.1 },
     mallFront,
     sidewalkZ,

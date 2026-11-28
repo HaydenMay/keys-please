@@ -186,7 +186,29 @@ export class LotRenderer {
       m.position.set(x, 0.02, z);
       g.add(m);
     };
+    // Unopened stalls: darker pad, faded lines and a traffic cone (the lot expands into these).
+    const closedMat = flat(C.closedStall);
+    const fadedLine = new THREE.MeshBasicMaterial({ color: C.stallLine, transparent: true, opacity: 0.25 });
+    const coneGeo = new THREE.ConeGeometry(0.38, 0.9, 12);
+    const coneMat = new THREE.MeshStandardMaterial({ color: C.cone, roughness: 0.6 });
     for (const s of lot.stallRects) {
+      if (s.closed) {
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(s.w - 0.2, s.d - 0.2), closedMat);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(s.x, 0.012, s.z);
+        g.add(pad);
+        for (const dx of [-s.w / 2, s.w / 2]) {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, s.d), fadedLine);
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(s.x + dx, 0.02, s.z);
+          g.add(m);
+        }
+        const cone = new THREE.Mesh(coneGeo, coneMat);
+        cone.position.set(s.x, 0.45, s.z + (s.heading < 0 ? s.d * 0.25 : -s.d * 0.25));
+        cone.castShadow = true;
+        g.add(cone);
+        continue;
+      }
       line(s.x - s.w / 2, s.z, 0.12, s.d);
       line(s.x + s.w / 2, s.z, 0.12, s.d);
       // Back line on the far side from the aisle

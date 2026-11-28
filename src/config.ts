@@ -69,13 +69,17 @@ export const defaultConfig = {
     aisleWidth: 7, // (restart)
     sideLaneWidth: 7, // (restart)
     curbSpots: 3, // (restart)
+    /** Rows are drawn at least this many stalls long; unopened stalls are coned off. (restart) */
+    layoutRowLength: 12,
+    /** How much of the mall building is in frame (world units). Less = bigger cars. (restart) */
+    mallVisible: 2.2,
     /** Curb spots (from the exit end) that arrivals never use, so pickups always have somewhere to go. */
     pickupOnlySpots: 0, // (restart)
   },
   view: {
     /** In a portrait window, rotate the lot so its long side runs vertically. */
     rotateInPortrait: true,
-    padding: 1.5,
+    padding: 0.6,
     /** Debug: ring the car a pickup ticket belongs to (turn off to test identification). */
     highlightRequestedCars: false,
     /** Small store-colored dot on parked cars' roofs (off = you have to remember). */
@@ -94,6 +98,8 @@ export const defaultConfig = {
     mallDoor: '#8fc3d9',
     desk: '#6b4f3a',
     curbSpot: '#5d6a7a',
+    closedStall: '#42464e',
+    cone: '#f07b2a',
     pickupSpot: '#4f7a5f',
     valet: '#d9473f',
     valetSelected: '#ffffff',
@@ -158,10 +164,11 @@ export const defaultConfig = {
     startValets: 1,
     startCurbSpots: 2,
     /** Lot layouts by level: [stalls per row, row pairs]. Level 0 = 4×1 = 8 stalls. */
-    lotLevels: [[4, 1], [6, 1], [8, 1], [6, 2], [8, 2]] as [number, number][],
+    /** Longer rows (not more rows) keep cars big on a phone. 8 → 32 stalls. */
+    lotLevels: [[4, 1], [6, 1], [8, 1], [10, 1], [12, 1], [14, 1], [16, 1]] as [number, number][],
     upgrades: {
       valet: { name: 'Hire a valet', description: '+1 valet', costs: [100, 260, 520] },
-      lot: { name: 'Expand the lot', description: 'More stalls', costs: [80, 160, 280, 420] },
+      lot: { name: 'Expand the lot', description: 'Opens 4 more stalls', costs: [80, 140, 220, 320, 440, 580] },
       curb: { name: 'Widen the curb', description: '+1 curb spot', costs: [90, 180, 300] },
       shoes: { name: 'Running shoes', description: '+15% valet walking speed', costs: [60, 120, 200] },
       keyboard: { name: 'Key board', description: "Parked cars show their store's color on the roof", costs: [70] },
