@@ -52,19 +52,20 @@ export function buildLot(cfg: Config): LotLayout {
     nodes[b].neighbors.push(a);
   };
 
-  // Rows are always laid out at least layoutRowLength long; columns beyond the active
-  // stallsPerRow are coned off (closed), so the lot visibly grows into them as you expand.
+  // Rows are always laid out at least layoutRowLength long. The open block of stalls sits in the
+  // middle between the in-lane and the out-lane; unopened (coned-off) stalls sit outside the lanes,
+  // so the traffic loop only ever spans the stalls you've opened.
   const active = Math.max(2, Math.round(L.stallsPerRow));
   const n = Math.max(active, Math.round(L.layoutRowLength));
-  // Open the columns nearest the middle (closest to the desk) first.
-  const order = [...Array(n).keys()].sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b);
-  const openCols = new Set(order.slice(0, active));
+  const a0 = Math.floor((n - active) / 2); // first open column
+  const a1 = a0 + active; // one past the last open column
+  const margin = 1;
   const pairs = Math.max(1, Math.round(L.rowPairs));
-  const x0 = L.sideLaneWidth;
-  const laneLeftX = L.sideLaneWidth / 2;
-  const laneRightX = x0 + n * L.stallWidth + L.sideLaneWidth / 2;
-  const W = x0 + n * L.stallWidth + L.sideLaneWidth;
-  const colX = (i: number) => x0 + L.stallWidth * (i + 0.5);
+  const colX = (i: number) => margin + L.stallWidth * (i + 0.5) + (i >= a0 ? L.sideLaneWidth : 0) + (i >= a1 ? L.sideLaneWidth : 0);
+  const laneLeftX = margin + a0 * L.stallWidth + L.sideLaneWidth / 2;
+  const laneRightX = margin + a1 * L.stallWidth + L.sideLaneWidth * 1.5;
+  const W = margin * 2 + n * L.stallWidth + L.sideLaneWidth * 2;
+  const openCols = { has: (i: number) => i >= a0 && i < a1 };
 
   const mallFront = 0;
   const sidewalkZ: [number, number] = [0, 2];
@@ -72,53 +73,60 @@ export function buildLot(cfg: Config): LotLayout {
   const curbLaneZ = 7.2;
   const lotStartZ = curbLaneZ + L.sideLaneWidth / 2 + 0.5;
 
-  // Curb lane: entry → left lane top → … → right lane top → exit
+  // Circulation: the street along the mall (curb lane) is two-way. Inside the lot it's one-way:
+  // in through the near lane (low x), along each aisle toward high x, out through the far lane.
+  // In portrait that's "enter at the bottom, leave at the top". Stall ↔ aisle and curb spot ↔
+  // curb lane links stay two-way (pull in / back out).
+  const oneWay = (a: number, b: number) => {
+    nodes[a].neighbors.push(b);
+  };
   const entry = add(-7, curbLaneZ, 'entry');
   const leftTop = add(laneLeftX, curbLaneZ, 'lane');
-  link(entry, leftTop);
+  const rightTop = add(laneRightX, curbLaneZ, 'lane');
+  const exit = add(W + 7, curbLaneZ, 'exit');
 
   const curbs: number[] = [];
   const spots = Math.max(1, Math.round(L.curbSpots));
-  const curbStart = x0 + L.stallWidth;
-  const curbEnd = W - L.sideLaneWidth - L.stallWidth;
-  let prevLane = leftTop;
+  // Curb spots sit side by side in front of the desk (centered), not spread across the whole street.
+  const curbCenter = W / 2;
+  const street: number[] = [leftTop, rightTop];
   for (let i = 0; i < spots; i++) {
-    const x = spots === 1 ? (curbStart + curbEnd) / 2 : curbStart + ((curbEnd - curbStart) * i) / (spots - 1);
+    const x = curbCenter + (i - (spots - 1) / 2) * L.curbSpacing;
     const laneNode = add(x, curbLaneZ, 'lane');
-    link(prevLane, laneNode);
-    prevLane = laneNode;
     const spot = add(x, curbSpotZ, 'curb', 0);
     link(laneNode, spot);
     curbs.push(spot);
+    street.push(laneNode);
   }
-  const rightTop = add(laneRightX, curbLaneZ, 'lane');
-  link(prevLane, rightTop);
-  const exit = add(W + 7, curbLaneZ, 'exit');
-  link(rightTop, exit);
+  street.sort((a, b) => nodes[a].x - nodes[b].x);
+  oneWay(entry, street[0]);
+  for (let i = 1; i < street.length; i++) link(street[i - 1], street[i]);
+  oneWay(street[street.length - 1], exit);
 
   const stalls: number[] = [];
   const stallRects: LotLayout['stallRects'] = [];
   const aisles: { z: number }[] = [];
   let prevLeft = leftTop;
-  let prevRight = rightTop;
+  const rightLane: number[] = [];
   const pairDepth = 2 * L.stallDepth + L.aisleWidth;
-
   for (let p = 0; p < pairs; p++) {
     const zTop = lotStartZ + p * pairDepth;
     const aisleZ = zTop + L.stallDepth + L.aisleWidth / 2;
     aisles.push({ z: aisleZ });
     const left = add(laneLeftX, aisleZ, 'lane');
     const right = add(laneRightX, aisleZ, 'lane');
-    link(prevLeft, left);
-    link(prevRight, right);
+    oneWay(prevLeft, left); // in-lane runs away from the curb
     prevLeft = left;
-    prevRight = right;
+    rightLane.push(right);
 
     let prev = left;
     for (let i = 0; i < n; i++) {
-      const a = add(colX(i), aisleZ, 'lane');
-      link(prev, a);
-      prev = a;
+      // Coned-off columns sit outside the lanes: no aisle node, just a drawn (closed) stall.
+      const a = openCols.has(i) ? add(colX(i), aisleZ, 'lane') : -1;
+      if (a >= 0) {
+        oneWay(prev, a);
+        prev = a;
+      }
       // Row above the aisle: cars nose toward the mall (−z).
       const topZ = zTop + L.stallDepth / 2;
       const open = openCols.has(i);
@@ -137,9 +145,12 @@ export function buildLot(cfg: Config): LotLayout {
       }
       stallRects.push({ x: colX(i), z: botZ, w: L.stallWidth, d: L.stallDepth, heading: Math.PI / 2, closed: !open });
     }
-    link(prev, right);
+    oneWay(prev, right);
   }
+  // Out-lane runs back toward the curb: deepest aisle → … → rightTop.
+  for (let p = rightLane.length - 1; p >= 0; p--) oneWay(rightLane[p], p === 0 ? rightTop : rightLane[p - 1]);
 
+  // Express (pickup-only) spots are the ones nearest the exit (highest x), so departing cars don't block arrivals.
   const pickupOnly = Math.min(curbs.length - 1, Math.max(0, Math.round(L.pickupOnlySpots)));
   const dropoffCurbs = curbs.slice(0, curbs.length - pickupOnly);
 

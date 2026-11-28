@@ -69,6 +69,8 @@ export const defaultConfig = {
     aisleWidth: 7, // (restart)
     sideLaneWidth: 7, // (restart)
     curbSpots: 3, // (restart)
+    /** Distance between neighboring curb spots (they're centered on the desk). (restart) */
+    curbSpacing: 6.4,
     /** Rows are drawn at least this many stalls long; unopened stalls are coned off. (restart) */
     layoutRowLength: 12,
     /** How much of the mall building is in frame (world units). Less = bigger cars. (restart) */
@@ -93,6 +95,7 @@ export const defaultConfig = {
     asphalt: '#4a4f57',
     stallLine: '#d8d8d0',
     laneMark: '#c9b458',
+    arrow: '#e9e6da',
     sidewalk: '#9a9a94',
     mall: '#c7b8a3',
     mallDoor: '#8fc3d9',

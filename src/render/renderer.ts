@@ -226,7 +226,28 @@ export class LotRenderer {
       }
     };
     dashRow(b.minX - 6, b.maxX + 6, lot.curbLaneZ);
-    for (const a of lot.aisles) dashRow(lot.laneLeftX, lot.laneRightX, a.z);
+    // One-way lot: arrows instead of lane lines. In through the near lane, along each aisle, out the far lane.
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(-1.3, 0.22); arrowShape.lineTo(0.2, 0.22); arrowShape.lineTo(0.2, 0.6); arrowShape.lineTo(1.3, 0);
+    arrowShape.lineTo(0.2, -0.6); arrowShape.lineTo(0.2, -0.22); arrowShape.lineTo(-1.3, -0.22); arrowShape.closePath();
+    const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+    arrowGeo.rotateX(-Math.PI / 2);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: C.arrow, transparent: true, opacity: 0.85 });
+    const arrow = (x: number, z: number, heading: number) => {
+      const m = new THREE.Mesh(arrowGeo, arrowMat);
+      m.position.set(x, 0.025, z);
+      m.rotation.y = -heading;
+      g.add(m);
+    };
+    const side = this.cfg.lot.sideLaneWidth;
+    for (const a of lot.aisles) {
+      arrow(lot.laneLeftX + side * 0.5 + 1.6, a.z, 0); // entering the aisle
+      arrow(lot.laneRightX - side * 0.5 - 1.6, a.z, 0); // leaving the aisle
+    }
+    const firstAisle = lot.aisles[0]?.z ?? lot.curbLaneZ + 10;
+    const midZ = (lot.curbLaneZ + firstAisle) / 2;
+    arrow(lot.laneLeftX, midZ, Math.PI / 2); // in-lane: into the lot
+    arrow(lot.laneRightX, midZ, -Math.PI / 2); // out-lane: back to the street
 
     // Curb pickup/drop-off pads
     for (const id of lot.curbs) {
