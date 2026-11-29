@@ -2,7 +2,7 @@
 // affordable upgrade(s). Prints how each shift went, to sanity-check the economy curve.
 // Usage: npm run career-sim -- [shifts]
 
-import { applyCareer, buy, newCareer, nextCost, setupWorld } from '../src/career';
+import { applyCareer, buy, finishShift, newCareer, nextCost, setupWorld } from '../src/career';
 import { defaultConfig } from '../src/config';
 import { World } from '../src/sim/world';
 
@@ -36,9 +36,8 @@ for (let i = 0; i < shifts; i++) {
     t += dt / ff;
   }
   const s = world.stats;
-  career.bank += s.earnings;
   const shift = career.shift;
-  career.shift++;
+  const stars = finishShift(cfg, career, s);
   const bought: string[] = [];
   for (;;) {
     const options = Object.keys(cfg.career.upgrades)
@@ -50,7 +49,7 @@ for (let i = 0; i < shifts; i++) {
     bought.push(options[0].id);
   }
   console.log(
-    `shift ${shift}: ${world.maxArrivals} customers, ${(t / 60).toFixed(1)} min, earned $${s.earnings}, served ${s.served}, lost ${s.lost}, angry ${s.angry}` +
+    `shift ${shift}: ${world.maxArrivals} customers, ${(t / 60).toFixed(1)} min, earned $${s.earnings}, served ${s.served}, lost ${s.lost}, angry ${s.angry}, ${'*'.repeat(stars)}` +
       ` | stalls ${cfg.lot.stallsPerRow * cfg.lot.rowPairs * 2}, valets ${cfg.valet.count}, curb ${cfg.lot.curbSpots}` +
       ` | bought ${bought.join(', ') || 'nothing'}, bank $${career.bank}`,
   );

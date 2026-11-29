@@ -1,19 +1,26 @@
 import GUI from 'lil-gui';
 import './style.css';
 import { clearSavedConfig, defaultConfig, loadConfig, saveConfig } from './config';
-import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld } from './career';
+import { applyCareer, buy, currentLevelText, customersThisShift, finishShift, isFinalShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld, shiftName } from './career';
 import { Sfx, type SoundName } from './audio';
 import { InputController } from './input';
 import { LotRenderer } from './render/renderer';
 import { randomSeed } from './sim/rng';
 import { World } from './sim/world';
 import { Hud } from './ui';
+import { Tutorial } from './tutorial';
 
 const cfg = loadConfig();
 const stage = document.getElementById('stage')!;
 
 const params = new URLSearchParams(location.search);
 let seed = Number(params.get('seed')) || randomSeed();
+// Dev tools (Tune panel, seed): ?dev turns them on and remembers it on this device, ?dev=0 turns them off.
+const DEV_KEY = 'keys-please.dev';
+if (params.has('dev')) { try { params.get('dev') === '0' ? localStorage.removeItem(DEV_KEY) : localStorage.setItem(DEV_KEY, '1'); } catch { /* ignore */ } }
+let dev = false;
+try { dev = localStorage.getItem(DEV_KEY) === '1'; } catch { /* ignore */ }
+document.body.classList.toggle('dev', dev);
 
 let career = loadCareer();
 let shopOpen = false;
@@ -36,6 +43,7 @@ const onWorldEvent = (e: import('./sim/world').SimEvent) => {
   if (e.type === 'sfx') play(e.name);
   else toast(e.text, e.tone, e.x !== undefined ? { x: e.x, z: e.z! } : undefined);
 };
+const tutorial = new Tutorial(cfg);
 new InputController(stage, () => world, () => view, cfg, toast, play);
 world.on(onWorldEvent);
 
@@ -47,6 +55,7 @@ function restart(newSeed: boolean) {
   view = new LotRenderer(stage, world, cfg);
   world.on(onWorldEvent);
   hud.reset();
+  tutorial.start(career.shift);
 }
 
 new ResizeObserver(() => view.resize()).observe(stage);
@@ -60,12 +69,13 @@ function endShift() {
   play('shiftEnd');
   const s = world.stats;
   const finished = career.shift;
-  career.bank += s.earnings;
-  career.shift++;
-  saveCareer(career);
+  const stars = finishShift(cfg, career, s);
+  const wonNow = isFinalShift(cfg, finished) && !career.won;
+  if (wonNow) { career.won = true; saveCareer(career); }
   const render = () => {
     hud.showShop({
-      shift: finished,
+      title: `${shiftName(cfg, finished)} complete`,
+      stars,
       summary: [
         ['Earned', `$${s.earnings}`, 'cash'],
         ['Tips', `$${s.tips}`, 'tip'],
@@ -75,8 +85,8 @@ function endShift() {
         ['Wrong keys', `${s.wrongKeys}`, 'wrongKeys'],
       ],
       bank: career.bank,
-      nextShift: career.shift,
-      nextCustomers: customersThisShift(cfg, career),
+      nextLabel: `Start ${isFinalShift(cfg, career.shift) ? cfg.career.finalShiftName : `shift ${career.shift}`} (${customersThisShift(cfg, career)} customers)`,
+      note: isFinalShift(cfg, career.shift) ? `Next up: ${cfg.career.finalShiftName}, the busiest shift of the year. Spend wisely.` : '',
       items: Object.entries(cfg.career.upgrades).map(([id, u]) => {
         const cost = nextCost(cfg, career, id);
         return { id, name: u.name, description: u.description, current: currentLevelText(cfg, career, id), cost, affordable: cost !== null && career.bank >= cost };
@@ -89,8 +99,31 @@ function endShift() {
       },
     });
   };
-  render();
+  if (wonNow) {
+    hud.showWin({
+      title: `You survived ${cfg.career.finalShiftName}!`,
+      stars,
+      totals: career.totals,
+      shifts: finished,
+      totalStars: Object.values(career.stars).reduce((a, b) => a + b, 0),
+      maxStars: finished * 3,
+      onContinue: render,
+      onNewCareer: resetCareer,
+    });
+  } else render();
 }
+
+function showTitle() {
+  const totalStars = Object.values(career.stars).reduce((a, b) => a + b, 0);
+  const started = career.shift > 1 || career.bank > 0;
+  hud.showTitle({
+    progress: cfg.career.enabled && started ? `${shiftName(cfg, career.shift)} · $${career.bank} banked · ${totalStars} ★` : null,
+    onContinue: () => restart(true),
+    onNew: () => resetCareer(),
+    onHelp: () => document.getElementById('help')!.classList.remove('hidden'),
+  });
+}
+showTitle();
 
 function resetCareer() {
   career = newCareer();
@@ -162,11 +195,12 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (cfg.career.enabled && !shopOpen && world.shiftOver) endShift();
-  if (!hud.paused && !shopOpen) {
+  if (!hud.paused && !shopOpen && !hud.titleOpen) {
     const ff = cfg.career.enabled && world.idle ? Math.max(1, cfg.career.idleFastForward) : 1;
     hud.setFastForward(ff > 1);
     acc += dt * cfg.sim.timeScale * ff;
     while (acc >= STEP) { world.update(STEP); acc -= STEP; }
+    tutorial.update(dt, world, view);
   }
   view.sync(hud.paused ? 0 : dt);
   hud.update();

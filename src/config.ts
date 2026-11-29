@@ -159,6 +159,14 @@ export const defaultConfig = {
    */
   career: {
     enabled: true,
+    /** The career's finish line: this shift is the big one. Beat it to win (you can keep playing after). */
+    finalShift: 15,
+    finalShiftName: 'Black Friday',
+    /** The final shift has this many times the usual customers, arriving this much more often (lower = faster). */
+    finalCustomerMultiplier: 1.2,
+    finalSpawnMultiplier: 0.85,
+    /** Stars per shift by share of customers served: 2 stars at the first value, 3 at the second. */
+    starThresholds: [0.85, 0.95] as [number, number],
     /** Customers in shift 1, and how many more each shift after. */
     baseCustomers: 8,
     customersPerShift: 2,
@@ -194,11 +202,11 @@ export const defaultConfig = {
     /** Longer rows (not more rows) keep cars big on a phone. 8 → 32 stalls. */
     lotLevels: [[4, 1], [6, 1], [8, 1], [10, 1], [12, 1], [14, 1], [16, 1]] as [number, number][],
     upgrades: {
-      valet: { name: 'Hire a valet', description: '+1 valet', costs: [100, 260, 520] },
+      valet: { name: 'Hire a valet', description: '+1 valet', costs: [100, 280, 600] },
       lot: {
     /** Grass strip with trees past the last row of stalls. (restart) */
-    planterStrip: 3.5, name: 'Expand the lot', description: 'Opens 4 more stalls', costs: [80, 140, 220, 320, 440, 580] },
-      curb: { name: 'Widen the curb', description: '+1 curb spot', costs: [90, 180, 300] },
+    planterStrip: 3.5, name: 'Expand the lot', description: 'Opens 4 more stalls', costs: [80, 140, 220, 360, 520, 720] },
+      curb: { name: 'Widen the curb', description: '+1 curb spot', costs: [90, 200, 360] },
       shoes: { name: 'Running shoes', description: '+15% valet walking speed', costs: [60, 120, 200] },
       keyboard: { name: 'Key board', description: "Parked cars show their store's color on the roof", costs: [70] },
       express: { name: 'Express curb spot', description: 'Turns one curb spot into pickups-only', costs: [110] },

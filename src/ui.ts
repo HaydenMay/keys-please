@@ -1,4 +1,4 @@
-import type { CareerState } from './career';
+import { shiftName, type CareerState } from './career';
 import type { Sfx } from './audio';
 import { Icons } from './icons';
 import type { Config } from './config';
@@ -83,11 +83,12 @@ export class Hud {
   }
 
   showShop(o: {
-    shift: number;
+    title: string;
+    stars: number;
     summary: [string, string, string][];
     bank: number;
-    nextShift: number;
-    nextCustomers: number;
+    nextLabel: string;
+    note: string;
     items: { id: string; name: string; description: string; current: string; cost: number | null; affordable: boolean }[];
     onBuy: (id: string) => void;
     onNext: () => void;
@@ -103,16 +104,80 @@ export class Hud {
       })
       .join('');
     shop.innerHTML = `<div class="card">
-      <h2>Shift ${o.shift} complete</h2>
+      <h2>${o.title}</h2>
+      ${starsHtml(o.stars)}
       <div class="summary">${rows}</div>
       <div class="bank">${this.icons.ui('bank', '', '', true)}Bank: <b>$${o.bank}</b></div>
+      ${o.note ? `<div class="note">${o.note}</div>` : ''}
       <h3>${this.icons.ui('shop', '')}Upgrades</h3>
       <div class="upgrades">${items}</div>
-      <button class="next">Start shift ${o.nextShift} (${o.nextCustomers} customers)</button>
+      <button class="next">${o.nextLabel}</button>
     </div>`;
     shop.querySelectorAll<HTMLButtonElement>('.upgrade button').forEach((b) => b.addEventListener('click', () => o.onBuy(b.dataset.id!)));
     shop.querySelector<HTMLButtonElement>('.next')!.addEventListener('click', o.onNext);
   }
+
+  showWin(o: {
+    title: string;
+    stars: number;
+    totals: { earned: number; served: number; lost: number };
+    shifts: number;
+    totalStars: number;
+    maxStars: number;
+    onContinue: () => void;
+    onNewCareer: () => void;
+  }) {
+    const shop = document.getElementById('shop')!;
+    shop.classList.remove('hidden');
+    const row = (ic: string, k: string, v: string) => `<div class="row"><span>${this.icons.ui(ic, '')}${k}</span><b>${v}</b></div>`;
+    shop.innerHTML = `<div class="card win">
+      ${this.icons.ui('unlock', '', '', true).replace('class="ico"', 'class="ico win-badge"')}
+      <h2>${o.title}</h2>
+      ${starsHtml(o.stars)}
+      <p class="dim">The mall made it through its busiest day, and your valet stand ran it.</p>
+      <h3>Your career</h3>
+      <div class="summary">
+        ${row('clock', 'Shifts worked', `${o.shifts}`)}
+        ${row('cash', 'Total earned', `$${o.totals.earned}`)}
+        ${row('served', 'Customers served', `${o.totals.served}`)}
+        ${row('lost', 'Customers lost', `${o.totals.lost}`)}
+        <div class="row"><span>Stars</span><b>${o.totalStars} / ${o.maxStars}</b></div>
+      </div>
+      <button class="next">Keep playing (endless)</button>
+      <button class="secondary">New career</button>
+    </div>`;
+    shop.querySelector<HTMLButtonElement>('.next')!.addEventListener('click', o.onContinue);
+    shop.querySelector<HTMLButtonElement>('.secondary')!.addEventListener('click', o.onNewCareer);
+  }
+
+  showTitle(o: {
+    progress: string | null;
+    onContinue: () => void;
+    onNew: () => void;
+    onHelp: () => void;
+  }) {
+    const el = document.getElementById('title')!;
+    el.classList.remove('hidden');
+    el.innerHTML = `<div class="card">
+      ${this.icons.ui('keys', '', '', true).replace('class="ico"', 'class="ico title-badge"')}
+      <h1>Keys Please</h1>
+      <p class="tagline">Run the valet stand. Find the right car. Keep the tips coming.</p>
+      ${o.progress ? `<button class="next t-continue">Continue<small>${o.progress}</small></button>` : ''}
+      <button class="${o.progress ? 'secondary' : 'next'} t-new">${o.progress ? 'New career' : 'Start your first shift'}</button>
+      <button class="secondary t-help">How to play</button>
+    </div>`;
+    const close = () => el.classList.add('hidden');
+    el.querySelector('.t-continue')?.addEventListener('click', () => { close(); o.onContinue(); });
+    const newBtn = el.querySelector<HTMLButtonElement>('.t-new')!;
+    newBtn.addEventListener('click', () => {
+      // Starting over erases progress, so ask with a second tap.
+      if (o.progress && !newBtn.dataset.armed) { newBtn.dataset.armed = '1'; newBtn.textContent = 'Tap again to erase your progress'; newBtn.classList.add('danger'); return; }
+      close(); o.onNew();
+    });
+    el.querySelector('.t-help')!.addEventListener('click', o.onHelp);
+  }
+
+  get titleOpen() { return !document.getElementById('title')!.classList.contains('hidden'); }
 
   setFastForward(on: boolean) {
     document.getElementById('ff')!.classList.toggle('hidden', !on);
@@ -219,7 +284,7 @@ export class Hud {
     };
     const parts: string[] = [];
     if (c && w.maxArrivals !== null) {
-      parts.push(`<span class="shift">${stat('clock', `Shift ${c.shift}`, '')}</span>`);
+      parts.push(`<span class="shift">${stat('clock', shiftName(this.cfg, c.shift), '')}</span>`);
       parts.push(stat('customers', `${Math.min(w.arrivals, w.maxArrivals)}/${w.maxArrivals}`, 'customers'));
       parts.push(stat('bank', `$${c.bank}`, 'bank'));
     }
@@ -274,6 +339,10 @@ export class Hud {
       this.tickets.querySelector('.empty')?.remove();
     }
   }
+}
+
+function starsHtml(n: number): string {
+  return `<div class="stars" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}">★</span>`).join('')}</div>`;
 }
 
 /** "~20–40s" or "~2–3 min": an estimate, never an exact timer. */

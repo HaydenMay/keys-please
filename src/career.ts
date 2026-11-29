@@ -9,12 +9,17 @@ export interface CareerState {
   shift: number;
   bank: number;
   levels: Record<string, number>;
+  /** Beat the final shift. */
+  won: boolean;
+  /** Best stars earned per shift number. */
+  stars: Record<number, number>;
+  totals: { earned: number; served: number; lost: number };
 }
 
 const KEY = 'keys-please.career.v1';
 
 export function newCareer(): CareerState {
-  return { shift: 1, bank: 0, levels: {} };
+  return { shift: 1, bank: 0, levels: {}, won: false, stars: {}, totals: { earned: 0, served: 0, lost: 0 } };
 }
 
 export function loadCareer(): CareerState {
@@ -22,7 +27,8 @@ export function loadCareer(): CareerState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (typeof s.shift === 'number' && typeof s.bank === 'number') return { shift: s.shift, bank: s.bank, levels: s.levels ?? {} };
+      if (typeof s.shift === 'number' && typeof s.bank === 'number')
+        return { ...newCareer(), ...s, levels: s.levels ?? {}, stars: s.stars ?? {}, totals: { ...newCareer().totals, ...(s.totals ?? {}) } };
     }
   } catch {
     /* storage unavailable */
@@ -63,8 +69,38 @@ export function buy(cfg: Config, state: CareerState, id: string): boolean {
   return true;
 }
 
+export function isFinalShift(cfg: Config, shift: number): boolean {
+  return shift === cfg.career.finalShift;
+}
+
+export function shiftName(cfg: Config, shift: number): string {
+  return isFinalShift(cfg, shift) ? cfg.career.finalShiftName : `Shift ${shift}`;
+}
+
 export function customersThisShift(cfg: Config, state: CareerState): number {
-  return Math.max(1, Math.round(cfg.career.baseCustomers + cfg.career.customersPerShift * (state.shift - 1)));
+  const base = cfg.career.baseCustomers + cfg.career.customersPerShift * (state.shift - 1);
+  return Math.max(1, Math.round(base * (isFinalShift(cfg, state.shift) ? cfg.career.finalCustomerMultiplier : 1)));
+}
+
+/** 1–3 stars from the share of customers served. */
+export function starsFor(cfg: Config, served: number, lost: number): number {
+  const total = served + lost;
+  const share = total ? served / total : 1;
+  const [two, three] = cfg.career.starThresholds;
+  return share >= three ? 3 : share >= two ? 2 : 1;
+}
+
+/** Bank a finished shift: money, totals and best stars. Returns the stars earned. */
+export function finishShift(cfg: Config, state: CareerState, s: { earnings: number; served: number; lost: number }): number {
+  const stars = starsFor(cfg, s.served, s.lost);
+  state.bank += s.earnings;
+  state.totals.earned += s.earnings;
+  state.totals.served += s.served;
+  state.totals.lost += s.lost;
+  state.stars[state.shift] = Math.max(state.stars[state.shift] ?? 0, stars);
+  state.shift++;
+  saveCareer(state);
+  return stars;
 }
 
 /** Write the career's lot, valets and pacing into the live config before a shift starts. */
@@ -78,7 +114,7 @@ export function applyCareer(cfg: Config, state: CareerState) {
   // Express curb spot converts an existing curb spot (always leaves at least one for drop-offs).
   cfg.lot.pickupOnlySpots = Math.min(level(state, 'express'), Math.max(0, cfg.lot.curbSpots - 1));
   cfg.valet.count = C.startValets + level(state, 'valet');
-  cfg.traffic.spawnInterval = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalStep * (state.shift - 1));
+  cfg.traffic.spawnInterval = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalStep * (state.shift - 1)) * (isFinalShift(cfg, state.shift) ? C.finalSpawnMultiplier : 1);
   cfg.traffic.startParked = 0;
 }
 
