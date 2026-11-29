@@ -2,6 +2,7 @@ import type { CareerState } from './career';
 import type { Config } from './config';
 import type { Point } from './sim/graph';
 import type { World } from './sim/world';
+import { customerTraits, PortraitService } from './render/people';
 import type { LotRenderer } from './render/renderer';
 
 /** HUD, pickup tickets, toasts and the first-run help card. Plain DOM over the canvas. */
@@ -15,6 +16,8 @@ export class Hud {
   private badgeLayer = document.getElementById('badges')!;
   private badgePool: HTMLElement[] = [];
   private labelPool: HTMLElement[] = [];
+  private portraits: PortraitService | null = null;
+  private portraitSource: unknown = null;
   paused = false;
 
   constructor(
@@ -80,6 +83,13 @@ export class Hud {
     </div>`;
     shop.querySelectorAll<HTMLButtonElement>('.upgrade button').forEach((b) => b.addEventListener('click', () => o.onBuy(b.dataset.id!)));
     shop.querySelector<HTMLButtonElement>('.next')!.addEventListener('click', o.onNext);
+  }
+
+  private portraitFor(seed: number, carId: number): string | null {
+    const src = this.view().characterSource;
+    if (!src) return null;
+    if (this.portraitSource !== src) { this.portraits = new PortraitService(src); this.portraitSource = src; }
+    return this.portraits!.image(`${seed}-${carId}`, customerTraits(seed, carId));
   }
 
   setFastForward(on: boolean) {
@@ -193,13 +203,19 @@ export class Hud {
       if (!el) {
         el = document.createElement('div');
         el.className = 'ticket';
-        el.innerHTML = `<div class="t-label"><span class="t-store"></span></div><div class="t-desc"></div><div class="t-bar"><i></i></div>`;
+        el.innerHTML = `<img class="t-face" alt=""><div class="t-body"><div class="t-label"><span class="t-store"></span></div><div class="t-desc"></div><div class="t-bar"><i></i></div></div>`;
         el.querySelector('.t-desc')!.textContent = t.description;
         const storeEl = el.querySelector('.t-store') as HTMLElement;
         storeEl.textContent = t.store.toUpperCase();
         storeEl.style.color = w.cfg.stores[t.store]?.color ?? '';
         this.tickets.appendChild(el);
         this.ticketEls.set(t.id, el);
+      }
+      // Customer's face (rendered once the character model has loaded).
+      const face = el.querySelector('.t-face') as HTMLImageElement;
+      if (!face.src && this.cfg.characters.ticketPortraits) {
+        const url = this.portraitFor(w.seed, t.carId);
+        if (url) { face.src = url; face.style.display = 'block'; }
       }
       const left = Math.max(0, 1 - t.age / t.patience);
       const bar = el.querySelector('.t-bar i') as HTMLElement;

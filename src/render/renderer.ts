@@ -3,6 +3,8 @@ import { bodyTypes, type Config } from '../config';
 import { shortestPath, type Point } from '../sim/graph';
 import type { Car, World } from '../sim/world';
 import { buildCar } from './carMesh';
+import { Customers } from './customers';
+import { loadCharacterSource, makePerson, valetTraits, type Person } from './people';
 import { ribbonGeometry, smoothCorners } from './ribbon';
 
 interface CarView {
@@ -17,6 +19,9 @@ interface ValetView {
   group: THREE.Group;
   ring: THREE.Mesh;
   path: THREE.Mesh;
+  person?: Person;
+  lastX?: number;
+  lastZ?: number;
 }
 
 /** Draws the World from above. Owns nothing gameplay-related. */
@@ -37,6 +42,10 @@ export class LotRenderer {
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private clock = 0;
   portrait = false;
+  /** Shared character model, once loaded (null = still loading, or characters off). */
+  characterSource: THREE.Object3D | null = null;
+  private customers: Customers | null = null;
+  private disposed = false;
   selectedValet: number | null = null;
   pendingCar: number | null = null;
 
@@ -74,9 +83,28 @@ export class LotRenderer {
 
     this.buildStatic();
     this.resize();
+
+    if (cfg.characters.enabled) {
+      loadCharacterSource()
+        .then((src) => {
+          if (this.disposed) return;
+          this.characterSource = src;
+          this.customers = new Customers(this.dynamicGroup, src, world, cfg);
+          this.resetValets(); // swap placeholder valets for real people
+        })
+        .catch(() => { /* keep placeholder shapes */ });
+    }
+  }
+
+  private resetValets() {
+    for (const v of this.valets) { this.dynamicGroup.remove(v.group, v.path); v.person?.dispose(); }
+    this.valets = [];
   }
 
   dispose() {
+    this.disposed = true;
+    this.customers?.dispose();
+    this.resetValets();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -93,20 +121,27 @@ export class LotRenderer {
     const b = this.world.lot.bounds;
     const cx = (b.minX + b.maxX) / 2;
     const cz = (b.minZ + b.maxZ) / 2;
-    const spanX = b.maxX - b.minX;
-    const spanZ = b.maxZ - b.minZ;
-    // Landscape: x across the screen, mall at the top. Portrait: lot turned so x runs up the screen.
-    const worldW = (this.portrait ? spanZ : spanX) + this.cfg.view.padding * 2;
-    const worldH = (this.portrait ? spanX : spanZ) + this.cfg.view.padding * 2;
     const aspect = w / h;
-    let halfW: number;
-    let halfH: number;
-    if (worldW / worldH > aspect) { halfW = worldW / 2; halfH = halfW / aspect; }
-    else { halfH = worldH / 2; halfW = halfH * aspect; }
-    Object.assign(this.camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
-    this.camera.position.set(cx, 60, cz);
-    this.camera.up.set(this.portrait ? 1 : 0, 0, this.portrait ? 0 : -1);
-    this.camera.lookAt(cx, 0, cz);
+    // Tilt: lean the camera back toward the bottom of the screen so people and car sides read.
+    const tilt = THREE.MathUtils.degToRad(this.cfg.view.cameraTiltDeg);
+    const upVec = this.portrait ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+    const down = upVec.clone().negate();
+    const center = new THREE.Vector3(cx, 0, cz);
+    this.camera.up.copy(upVec);
+    this.camera.position.copy(center).addScaledVector(down, Math.sin(tilt) * 60).add(new THREE.Vector3(0, Math.cos(tilt) * 60, 0));
+    this.camera.lookAt(center);
+    this.camera.updateMatrixWorld(true);
+    // Fit the frustum to the lot's corners (ground and roof height) as seen from this angle.
+    const pad = this.cfg.view.padding;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const x of [b.minX - pad, b.maxX + pad]) for (const z of [b.minZ - pad, b.maxZ + pad]) for (const y of [0, 2]) {
+      const v = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
+    let fw = maxX - minX, fh = maxY - minY;
+    const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+    if (fw / fh > aspect) fh = fw / aspect; else fw = fh * aspect;
+    Object.assign(this.camera, { left: midX - fw / 2, right: midX + fw / 2, top: midY + fh / 2, bottom: midY - fh / 2 });
     this.camera.updateProjectionMatrix();
   }
 
@@ -130,8 +165,7 @@ export class LotRenderer {
   rebuildStatic() {
     this.buildStatic();
     for (const id of [...this.cars.keys()]) this.removeCar(id);
-    for (const v of this.valets) this.dynamicGroup.remove(v.group, v.path);
-    this.valets = [];
+    this.resetValets();
     for (const m of this.orderLines.values()) this.dynamicGroup.remove(m);
     this.orderLines.clear();
     (this.pendingRing.material as THREE.MeshBasicMaterial).color.set(this.cfg.colors.pendingRing);
@@ -325,20 +359,27 @@ export class LotRenderer {
 
   private makeValet(i: number): ValetView {
     const group = new THREE.Group();
+    let person: Person | undefined;
+    if (this.characterSource) {
+      person = makePerson(this.characterSource, valetTraits(i), this.cfg);
+      person.setColor('shirt', this.valetColor(i));
+      person.setColor('pants', this.cfg.characters.valetPants);
+      group.add(person.group);
+    }
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.3, 16), new THREE.MeshStandardMaterial({ color: this.valetColor(i) }));
     torso.position.y = 0.8;
     torso.castShadow = true;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: '#e8c39e' }));
     head.position.y = 1.75;
     head.castShadow = true;
-    group.add(torso, head);
+    if (!person) group.add(torso, head);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32), new THREE.MeshBasicMaterial({ color: this.cfg.colors.valetSelected, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.05;
     group.add(ring);
     const path = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: this.cfg.colors.walkLine, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
     this.dynamicGroup.add(group, path);
-    return { group, ring, path };
+    return { group, ring, path, person };
   }
 
   sync(dt: number) {
@@ -389,9 +430,20 @@ export class LotRenderer {
       const v = this.valets[i];
       v.group.visible = valet.state !== 'inCar';
       v.group.position.set(valet.x, 0, valet.z);
-      const bob = valet.state === 'walking' || valet.state === 'returning' ? Math.abs(Math.sin(this.clock * 12)) * 0.12 : 0;
-      v.group.children[0].position.y = 0.8 + bob;
-      v.group.children[1].position.y = 1.75 + bob;
+      const walking = valet.state === 'walking' || valet.state === 'returning';
+      if (v.person) {
+        const dx = valet.x - (v.lastX ?? valet.x);
+        const dz = valet.z - (v.lastZ ?? valet.z);
+        if (walking) v.person.face(dx, dz);
+        else if (valet.state === 'idle') v.person.face(0, 1); // idle valets face the lot
+        v.person.animate(dt, walking && Math.hypot(dx, dz) > 1e-4, this.cfg.valet.walkSpeed * w.walkMultiplier);
+      } else {
+        const bob = walking ? Math.abs(Math.sin(this.clock * 12)) * 0.12 : 0;
+        v.group.children[0].position.y = 0.8 + bob;
+        v.group.children[1].position.y = 1.75 + bob;
+      }
+      v.lastX = valet.x;
+      v.lastZ = valet.z;
       const shake = valet.state === 'keyFail' ? Math.sin(this.clock * 40) * 0.12 : 0;
       v.group.position.x += shake;
       v.ring.visible = this.selectedValet === valet.id;
@@ -399,6 +451,8 @@ export class LotRenderer {
       if (valet.state === 'walking') v.path.geometry = ribbonGeometry([{ x: valet.x, z: valet.z }, ...valet.path.slice(valet.pathIdx)], 0.3, 0.08);
       else v.path.geometry = new THREE.BufferGeometry();
     });
+
+    this.customers?.update(dt);
 
     // Pending (tapped, waiting for a destination) car
     const pending = this.pendingCar !== null ? w.cars.get(this.pendingCar) : undefined;

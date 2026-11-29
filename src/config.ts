@@ -57,7 +57,8 @@ export const defaultConfig = {
     streetPatience: 30,
     maxTip: 20,
     minTip: 2,
-    handoffTime: 0.8,
+    /** Seconds a delivered car waits at the curb for its customer to walk over and get in. */
+    handoffTime: 2,
     /** If every curb spot stays busy this long, the customer walks out to their car in the curb lane. */
     laneHandoffAfter: 4,
   },
@@ -81,6 +82,8 @@ export const defaultConfig = {
   view: {
     /** In a portrait window, rotate the lot so its long side runs vertically. */
     rotateInPortrait: true,
+    /** Camera lean from straight down, in degrees. 0 = flat top-down; ~35 shows people and car sides. */
+    cameraTiltDeg: 35,
     padding: 0.6,
     /** Debug: ring the car a pickup ticket belongs to (turn off to test identification). */
     highlightRequestedCars: false,
@@ -177,6 +180,19 @@ export const defaultConfig = {
       keyboard: { name: 'Key board', description: "Parked cars show their store's color on the roof", costs: [70] },
       express: { name: 'Express curb spot', description: 'Turns one curb spot into pickups-only', costs: [110] },
     } as Record<string, { name: string; description: string; costs: number[] }>,
+  },
+  /** People on the lot (from the Producers character model). */
+  characters: {
+    enabled: true,
+    /** Person height in world units (a car is about 4.5 long). */
+    height: 2.4,
+    customerWalkSpeed: 3.2,
+    /** Walk-cycle speed per unit of movement speed. */
+    strideRate: 2.6,
+    /** Faces on pickup tickets. */
+    ticketPortraits: true,
+    /** Valet trousers (the shirt is the valet's color). */
+    valetPants: '#2a2d33',
   },
   /** One color per valet; their order badges use the same color. */
   valetColors: {
