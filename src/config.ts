@@ -83,8 +83,10 @@ export const defaultConfig = {
   view: {
     /** In a portrait window, rotate the lot so its long side runs vertically. */
     rotateInPortrait: true,
-    /** Name on the sign over the main entrance. */
-    mallName: 'Riverside Mall',
+    /** Name on a sign over the main entrance (empty = no sign). */
+    mallName: '',
+    /** Valet podium distance from the entrance (keeps it out from under the canopy). */
+    podiumOffset: 6,
     /** Trees along the far edge: spacing in world units (0 = none). */
     treeSpacing: 6,
     /** Camera lean from straight down, in degrees. 0 = flat top-down; ~35 shows car sides and depth. */

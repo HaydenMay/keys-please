@@ -240,19 +240,21 @@ export class LotRenderer {
       g.add(post);
     }
     // Mall name sign above the entrance (a sprite, so it reads upright in both orientations).
-    this.sign = this.makeSign(this.cfg.view.mallName, ex, 4.3, lot.mallFront - 0.3);
-    g.add(this.sign);
+    // Optional mall name sign (empty name = no sign).
+    this.sign = this.cfg.view.mallName.trim() ? this.makeSign(this.cfg.view.mallName, ex, 4.3, lot.mallFront - 0.3) : null;
+    if (this.sign) g.add(this.sign);
 
-    // Valet stand: podium under an umbrella, beside the doors.
+    // Valet stand: podium under its own umbrella, out past the entrance canopy.
+    const px = ex + this.cfg.view.podiumOffset;
     const podium = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, 0.75), std(C.podium));
-    podium.position.set(ex + 3.2, 0.66, lot.desk.z);
+    podium.position.set(px, 0.66, lot.desk.z);
     podium.castShadow = true;
     g.add(podium);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), std(C.mallTrim));
-    pole.position.set(ex + 3.2, 1.4, lot.desk.z + 0.45);
+    pole.position.set(px, 1.4, lot.desk.z + 0.45);
     g.add(pole);
     const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.55, 10), std(C.umbrella));
-    umbrella.position.set(ex + 3.2, 2.75, lot.desk.z + 0.45);
+    umbrella.position.set(px, 2.75, lot.desk.z + 0.45);
     umbrella.castShadow = true;
     g.add(umbrella);
 
