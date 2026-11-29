@@ -81,6 +81,8 @@ export const defaultConfig = {
   view: {
     /** In a portrait window, rotate the lot so its long side runs vertically. */
     rotateInPortrait: true,
+    /** Camera lean from straight down, in degrees. 0 = flat top-down; ~35 shows car sides and depth. */
+    cameraTiltDeg: 35,
     padding: 0.6,
     /** Debug: ring the car a pickup ticket belongs to (turn off to test identification). */
     highlightRequestedCars: false,

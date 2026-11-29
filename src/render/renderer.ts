@@ -93,20 +93,27 @@ export class LotRenderer {
     const b = this.world.lot.bounds;
     const cx = (b.minX + b.maxX) / 2;
     const cz = (b.minZ + b.maxZ) / 2;
-    const spanX = b.maxX - b.minX;
-    const spanZ = b.maxZ - b.minZ;
-    // Landscape: x across the screen, mall at the top. Portrait: lot turned so x runs up the screen.
-    const worldW = (this.portrait ? spanZ : spanX) + this.cfg.view.padding * 2;
-    const worldH = (this.portrait ? spanX : spanZ) + this.cfg.view.padding * 2;
     const aspect = w / h;
-    let halfW: number;
-    let halfH: number;
-    if (worldW / worldH > aspect) { halfW = worldW / 2; halfH = halfW / aspect; }
-    else { halfH = worldH / 2; halfW = halfH * aspect; }
-    Object.assign(this.camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
-    this.camera.position.set(cx, 60, cz);
-    this.camera.up.set(this.portrait ? 1 : 0, 0, this.portrait ? 0 : -1);
-    this.camera.lookAt(cx, 0, cz);
+    // Tilt: lean the camera back toward the bottom of the screen so car sides and depth read.
+    const tilt = THREE.MathUtils.degToRad(this.cfg.view.cameraTiltDeg);
+    const upVec = this.portrait ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+    const down = upVec.clone().negate();
+    const center = new THREE.Vector3(cx, 0, cz);
+    this.camera.up.copy(upVec);
+    this.camera.position.copy(center).addScaledVector(down, Math.sin(tilt) * 60).add(new THREE.Vector3(0, Math.cos(tilt) * 60, 0));
+    this.camera.lookAt(center);
+    this.camera.updateMatrixWorld(true);
+    // Fit the frustum to the lot's corners (ground and roof height) as seen from this angle.
+    const pad = this.cfg.view.padding;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const x of [b.minX - pad, b.maxX + pad]) for (const z of [b.minZ - pad, b.maxZ + pad]) for (const y of [0, 2]) {
+      const v = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
+    let fw = maxX - minX, fh = maxY - minY;
+    const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+    if (fw / fh > aspect) fh = fw / aspect; else fw = fh * aspect;
+    Object.assign(this.camera, { left: midX - fw / 2, right: midX + fw / 2, top: midY + fh / 2, bottom: midY - fh / 2 });
     this.camera.updateProjectionMatrix();
   }
 
