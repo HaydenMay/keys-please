@@ -62,6 +62,8 @@ export const defaultConfig = {
     laneHandoffAfter: 4,
   },
   lot: {
+    /** Grass strip with trees past the last row of stalls. (restart) */
+    planterStrip: 3.5,
     stallsPerRow: 8, // (restart)
     rowPairs: 2, // (restart) each pair = two stall rows sharing one aisle
     stallWidth: 3, // (restart)
@@ -81,6 +83,10 @@ export const defaultConfig = {
   view: {
     /** In a portrait window, rotate the lot so its long side runs vertically. */
     rotateInPortrait: true,
+    /** Name on the sign over the main entrance. */
+    mallName: 'Riverside Mall',
+    /** Trees along the far edge: spacing in world units (0 = none). */
+    treeSpacing: 6,
     /** Camera lean from straight down, in degrees. 0 = flat top-down; ~35 shows car sides and depth. */
     cameraTiltDeg: 35,
     padding: 0.6,
@@ -93,17 +99,31 @@ export const defaultConfig = {
     showGraph: false,
   },
   colors: {
-    background: '#1f2228',
-    asphalt: '#4a4f57',
-    stallLine: '#d8d8d0',
-    laneMark: '#c9b458',
-    arrow: '#e9e6da',
-    sidewalk: '#9a9a94',
-    mall: '#c7b8a3',
-    mallDoor: '#8fc3d9',
+    background: '#7fa862',
+    grass: '#86ad68',
+    grassDark: '#76a05a',
+    treeLeaves: '#4f8a4a',
+    treeLeavesAlt: '#6a9e45',
+    treeTrunk: '#7a5a3c',
+    planterEdge: '#b9b3a5',
+    asphalt: '#545a64',
+    stallLine: '#f1eee5',
+    laneMark: '#e2c25a',
+    arrow: '#efece2',
+    sidewalk: '#cfc9bc',
+    curbEdge: '#e8e4da',
+    mall: '#e6dac8',
+    mallTrim: '#b9a78f',
+    mallDoor: '#9fd3e8',
+    canopy: '#2f5d7c',
+    signBack: '#2f5d7c',
+    signText: '#fff7e6',
     desk: '#6b4f3a',
-    curbSpot: '#5d6a7a',
-    closedStall: '#42464e',
+    podium: '#2f5d7c',
+    umbrella: '#e0b84a',
+    curbSpot: '#66717f',
+    valetZone: '#e2c25a',
+    closedStall: '#4c5059',
     cone: '#f07b2a',
     pickupSpot: '#4f7a5f',
     valet: '#d9473f',
@@ -173,7 +193,9 @@ export const defaultConfig = {
     lotLevels: [[4, 1], [6, 1], [8, 1], [10, 1], [12, 1], [14, 1], [16, 1]] as [number, number][],
     upgrades: {
       valet: { name: 'Hire a valet', description: '+1 valet', costs: [100, 260, 520] },
-      lot: { name: 'Expand the lot', description: 'Opens 4 more stalls', costs: [80, 140, 220, 320, 440, 580] },
+      lot: {
+    /** Grass strip with trees past the last row of stalls. (restart) */
+    planterStrip: 3.5, name: 'Expand the lot', description: 'Opens 4 more stalls', costs: [80, 140, 220, 320, 440, 580] },
       curb: { name: 'Widen the curb', description: '+1 curb spot', costs: [90, 180, 300] },
       shoes: { name: 'Running shoes', description: '+15% valet walking speed', costs: [60, 120, 200] },
       keyboard: { name: 'Key board', description: "Parked cars show their store's color on the roof", costs: [70] },

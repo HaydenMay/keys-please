@@ -37,6 +37,9 @@ export interface LotLayout {
   laneRightX: number;
   aisles: { z: number }[];
   stallRects: { x: number; z: number; w: number; d: number; heading: number; closed: boolean }[];
+  /** Asphalt extent of the lot (the planter strip lies beyond lotEndZ). */
+  lotEndZ: number;
+  curbSpotZ: number;
 }
 
 export function buildLot(cfg: Config): LotLayout {
@@ -154,7 +157,8 @@ export function buildLot(cfg: Config): LotLayout {
   const pickupOnly = Math.min(curbs.length - 1, Math.max(0, Math.round(L.pickupOnlySpots)));
   const dropoffCurbs = curbs.slice(0, curbs.length - pickupOnly);
 
-  const maxZ = lotStartZ + pairs * pairDepth + 0.5;
+  const lotEndZ = lotStartZ + pairs * pairDepth + 0.5;
+  const maxZ = lotEndZ + Math.max(0, L.planterStrip);
   return {
     nodes,
     stalls,
@@ -171,6 +175,8 @@ export function buildLot(cfg: Config): LotLayout {
     laneRightX,
     aisles,
     stallRects,
+    lotEndZ,
+    curbSpotZ,
   };
 }
 

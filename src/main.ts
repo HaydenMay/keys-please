@@ -104,10 +104,10 @@ const ranges: Record<string, [number, number, number]> = {
   driveSpeed: [2, 25, 0.5], reverseSpeed: [1, 15, 0.5], turnRate: [1, 30, 0.5], yieldDistance: [1, 12, 0.5], yieldTimeout: [0.5, 10, 0.5], arrivalSpeed: [2, 25, 0.5],
   spawnInterval: [2, 40, 0.5], spawnJitter: [0, 15, 0.5], startParked: [0, 30, 1],
   pickupPatience: [5, 180, 5], dropoffPatience: [5, 180, 5], streetPatience: [5, 180, 5], maxTip: [0, 100, 1], minTip: [0, 50, 1], handoffTime: [0, 5, 0.1], laneHandoffAfter: [0, 30, 0.5],
-  stallsPerRow: [2, 16, 1], rowPairs: [1, 3, 1], stallWidth: [2.4, 4, 0.1], stallDepth: [4.5, 7, 0.1], aisleWidth: [5, 10, 0.5], sideLaneWidth: [5, 10, 0.5], curbSpots: [1, 6, 1], pickupOnlySpots: [0, 3, 1], layoutRowLength: [2, 20, 1], curbSpacing: [5, 12, 0.2], mallVisible: [0, 8, 0.2],
+  stallsPerRow: [2, 16, 1], rowPairs: [1, 3, 1], stallWidth: [2.4, 4, 0.1], stallDepth: [4.5, 7, 0.1], aisleWidth: [5, 10, 0.5], sideLaneWidth: [5, 10, 0.5], curbSpots: [1, 6, 1], pickupOnlySpots: [0, 3, 1], layoutRowLength: [2, 20, 1], planterStrip: [0, 8, 0.5], treeSpacing: [0, 20, 0.5], curbSpacing: [5, 12, 0.2], mallVisible: [0, 8, 0.2],
   padding: [0, 6, 0.5], cameraTiltDeg: [0, 60, 1], extraChanceStart: [0, 1, 0.05], extraChancePerShift: [0, 0.5, 0.05], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSecondsPerPickup: [0, 30, 0.5], closingMax: [0, 300, 5], closingPatienceMultiplier: [1, 4, 0.1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
 };
-const needsRestart = new Set(['count', 'startParked', 'stallsPerRow', 'rowPairs', 'stallWidth', 'stallDepth', 'aisleWidth', 'sideLaneWidth', 'curbSpots', 'pickupOnlySpots', 'layoutRowLength', 'mallVisible', 'curbSpacing']);
+const needsRestart = new Set(['count', 'startParked', 'stallsPerRow', 'rowPairs', 'stallWidth', 'stallDepth', 'aisleWidth', 'sideLaneWidth', 'curbSpots', 'pickupOnlySpots', 'layoutRowLength', 'mallVisible', 'curbSpacing', 'planterStrip']);
 
 function addFolder(parent: GUI, name: string, obj: Record<string, any>) {
   const folder = parent.addFolder(name);
@@ -122,7 +122,7 @@ function addFolder(parent: GUI, name: string, obj: Record<string, any>) {
     else ctrl = folder.add(obj, key);
     if (needsRestart.has(key)) ctrl.name(`${key} ↻`);
     ctrl.onFinishChange(() => {
-      if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || name === 'carDetail' || key === 'color' || key === 'showGraph') view.rebuildStatic();
+      if (name === 'colors' || name === 'carPaints' || name === 'valetColors' || name === 'carDetail' || key === 'color' || key === 'showGraph' || key === 'mallName' || key === 'treeSpacing') view.rebuildStatic();
       if (name === 'view') view.resize();
       if (key === 'valetMode') hud.refreshMode();
     });

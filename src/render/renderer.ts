@@ -37,6 +37,7 @@ export class LotRenderer {
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private clock = 0;
   portrait = false;
+  private sign: THREE.Sprite | null = null;
   selectedValet: number | null = null;
   pendingCar: number | null = null;
 
@@ -90,6 +91,8 @@ export class LotRenderer {
     this.renderer.setClearColor(this.cfg.colors.background);
     // Decide by the phone's orientation, not the canvas: the ticket panel growing must never flip the lot.
     this.portrait = window.innerHeight > window.innerWidth && this.cfg.view.rotateInPortrait;
+    // In portrait the mall is a thin strip down the side: run the sign along it (reads bottom to top).
+    if (this.sign) (this.sign.material as THREE.SpriteMaterial).rotation = this.portrait ? Math.PI / 2 : 0;
     const b = this.world.lot.bounds;
     const cx = (b.minX + b.maxX) / 2;
     const cz = (b.minZ + b.maxZ) / 2;
@@ -155,35 +158,120 @@ export class LotRenderer {
     const std = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     const flat = (c: string) => new THREE.MeshBasicMaterial({ color: c });
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(b.maxX - b.minX + 80, b.maxZ - b.minZ + 80), std(C.asphalt));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
-    ground.receiveShadow = true;
-    g.add(ground);
+    const plane = (w: number, d: number, color: string, x: number, z: number, y: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std(color));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    const cx = (b.minX + b.maxX) / 2;
+    const side = this.cfg.lot.sideLaneWidth;
 
-    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX + 80, 0.15, lot.sidewalkZ[1] - lot.sidewalkZ[0]), std(C.sidewalk));
-    sidewalk.position.set((b.minX + b.maxX) / 2, 0.075, (lot.sidewalkZ[0] + lot.sidewalkZ[1]) / 2);
+    // Grass everywhere; asphalt only for the street and the lot itself.
+    plane(600, 600, C.grass, cx, lot.curbLaneZ, -0.01);
+    const streetZ0 = lot.sidewalkZ[1];
+    const streetZ1 = lot.curbLaneZ + side / 2 + 0.5;
+    plane(600, streetZ1 - streetZ0, C.asphalt, cx, (streetZ0 + streetZ1) / 2, 0);
+    plane(b.maxX - b.minX, lot.lotEndZ - streetZ1 + 0.2, C.asphalt, cx, (streetZ1 + lot.lotEndZ) / 2, 0.002);
+    // Curb along the far edge of the lot, then the planter strip with trees.
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX, 0.18, 0.3), std(C.planterEdge));
+    edge.position.set(cx, 0.09, lot.lotEndZ + 0.15);
+    edge.receiveShadow = true;
+    g.add(edge);
+    const spacing = this.cfg.view.treeSpacing;
+    if (spacing > 0 && lot.bounds.maxZ - lot.lotEndZ > 1.2) {
+      const tz = (lot.lotEndZ + lot.bounds.maxZ) / 2 + 0.2;
+      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.4, 8);
+      const leafGeo = new THREE.IcosahedronGeometry(1.25, 0);
+      const trunk = std(C.treeTrunk);
+      const leaves = [std(C.treeLeaves), std(C.treeLeavesAlt)];
+      let i = 0;
+      for (let x = b.minX + spacing / 2; x < b.maxX; x += spacing, i++) {
+        const jitter = ((i * 37) % 10) / 10 - 0.5; // deterministic, so the lot looks the same every time
+        const tx = x + jitter * spacing * 0.3;
+        const t = new THREE.Mesh(trunkGeo, trunk);
+        t.position.set(tx, 0.7, tz);
+        t.castShadow = true;
+        g.add(t);
+        const crown = new THREE.Mesh(leafGeo, leaves[i % 2]);
+        crown.position.set(tx, 2.1, tz);
+        crown.rotation.set(i, i * 0.7, 0);
+        crown.scale.setScalar(0.85 + ((i * 53) % 10) / 30);
+        crown.castShadow = true;
+        g.add(crown);
+      }
+    }
+
+    // Sidewalk with a light curb edge on the street side.
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(600, 0.16, lot.sidewalkZ[1] - lot.sidewalkZ[0]), std(C.sidewalk));
+    sidewalk.position.set(cx, 0.08, (lot.sidewalkZ[0] + lot.sidewalkZ[1]) / 2);
     sidewalk.receiveShadow = true;
     g.add(sidewalk);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(600, 0.2, 0.22), std(C.curbEdge));
+    curb.position.set(cx, 0.1, lot.sidewalkZ[1] - 0.11);
+    g.add(curb);
 
+    // The mall: one long building with a single main entrance (it's an indoor mall).
     const mallDepth = 40;
-    const mall = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX + 80, 3, mallDepth), std(C.mall));
-    mall.position.set((b.minX + b.maxX) / 2, 1.5, lot.mallFront - mallDepth / 2);
+    const mall = new THREE.Mesh(new THREE.BoxGeometry(600, 3.2, mallDepth), std(C.mall));
+    mall.position.set(cx, 1.6, lot.mallFront - mallDepth / 2);
     mall.castShadow = true;
     mall.receiveShadow = true;
     g.add(mall);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 0.2), std(C.mallDoor));
-    door.position.set(lot.desk.x, 1.1, lot.mallFront + 0.05);
-    g.add(door);
-    const doorTop = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.6), flat(C.mallDoor));
-    doorTop.rotation.x = -Math.PI / 2;
-    doorTop.position.set(lot.desk.x, 3.02, lot.mallFront - 0.3);
-    g.add(doorTop);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(600, 0.35, 0.3), std(C.mallTrim));
+    trim.position.set(cx, 3.05, lot.mallFront + 0.05);
+    g.add(trim);
+    const ex = lot.desk.x;
+    for (const dx of [-1.05, 1.05]) {
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.3, 0.12), new THREE.MeshStandardMaterial({ color: C.mallDoor, roughness: 0.1, metalness: 0.3 }));
+      pane.position.set(ex + dx, 1.15, lot.mallFront + 0.06);
+      g.add(pane);
+    }
+    // Entrance canopy over the sidewalk, on two posts.
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.28, 2.2), std(C.canopy));
+    canopy.position.set(ex, 2.75, lot.mallFront + 1.1);
+    canopy.castShadow = true;
+    g.add(canopy);
+    for (const dx of [-3.9, 3.9]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.7, 8), std(C.mallTrim));
+      post.position.set(ex + dx, 1.35, lot.mallFront + 2.0);
+      g.add(post);
+    }
+    // Mall name sign above the entrance (a sprite, so it reads upright in both orientations).
+    this.sign = this.makeSign(this.cfg.view.mallName, ex, 4.3, lot.mallFront - 0.3);
+    g.add(this.sign);
 
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 0.8), std(C.desk));
-    desk.position.set(lot.desk.x + 3.2, 0.5, lot.desk.z);
-    desk.castShadow = true;
-    g.add(desk);
+    // Valet stand: podium under an umbrella, beside the doors.
+    const podium = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, 0.75), std(C.podium));
+    podium.position.set(ex + 3.2, 0.66, lot.desk.z);
+    podium.castShadow = true;
+    g.add(podium);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), std(C.mallTrim));
+    pole.position.set(ex + 3.2, 1.4, lot.desk.z + 0.45);
+    g.add(pole);
+    const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.55, 10), std(C.umbrella));
+    umbrella.position.set(ex + 3.2, 2.75, lot.desk.z + 0.45);
+    umbrella.castShadow = true;
+    g.add(umbrella);
+
+    // Painted valet zone around the curb spots.
+    if (lot.curbs.length) {
+      const xs = lot.curbs.map((id) => lot.nodes[id].x);
+      const x0 = Math.min(...xs) - 3.3, x1 = Math.max(...xs) + 3.3;
+      const z0 = lot.curbSpotZ - 1.7, z1 = lot.curbSpotZ + 1.7;
+      const zoneMat = new THREE.MeshBasicMaterial({ color: C.valetZone });
+      const bar = (w: number, d: number, x: number, z: number) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), zoneMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.022, z);
+        g.add(m);
+      };
+      bar(x1 - x0, 0.16, (x0 + x1) / 2, z1);
+      bar(0.16, z1 - z0, x0, (z0 + z1) / 2);
+      bar(0.16, z1 - z0, x1, (z0 + z1) / 2);
+    }
 
     // Stall lines
     const lineMat = flat(C.stallLine);
@@ -246,7 +334,6 @@ export class LotRenderer {
       m.rotation.y = -heading;
       g.add(m);
     };
-    const side = this.cfg.lot.sideLaneWidth;
     for (const a of lot.aisles) {
       arrow(lot.laneLeftX + side * 0.5 + 1.6, a.z, 0); // entering the aisle
       arrow(lot.laneRightX - side * 0.5 - 1.6, a.z, 0); // leaving the aisle
@@ -260,7 +347,7 @@ export class LotRenderer {
     for (const id of lot.curbs) {
       const n = lot.nodes[id];
       const pickupOnly = !lot.dropoffCurbs.includes(id);
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), flat(pickupOnly ? C.pickupSpot : C.curbSpot));
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.8), flat(pickupOnly ? C.pickupSpot : C.curbSpot));
       pad.rotation.x = -Math.PI / 2;
       pad.position.set(n.x, 0.015, n.z);
       g.add(pad);
@@ -271,6 +358,34 @@ export class LotRenderer {
       for (const n of lot.nodes) for (const m of n.neighbors) if (m > n.id) pts.push(new THREE.Vector3(n.x, 0.1, n.z), new THREE.Vector3(lot.nodes[m].x, 0.1, lot.nodes[m].z));
       g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x00ff88 })));
     }
+  }
+
+  private makeSign(text: string, x: number, y: number, z: number): THREE.Sprite {
+    const C = this.cfg.colors;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d')!;
+    const font = '700 72px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.font = font;
+    const w = Math.ceil(ctx.measureText(text).width) + 80;
+    canvas.width = w;
+    canvas.height = 120;
+    ctx.fillStyle = C.signBack;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w, 120, 26);
+    ctx.fill();
+    ctx.font = font;
+    ctx.fillStyle = C.signText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, 64);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+    const h = 1.5;
+    sprite.scale.set((h * w) / 120, h, 1);
+    sprite.position.set(x, y, z);
+    sprite.renderOrder = 20;
+    return sprite;
   }
 
   // ---------- dynamic ----------
