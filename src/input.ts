@@ -1,4 +1,5 @@
 import type { Config } from './config';
+import type { SoundName } from './audio';
 import { nearestNode, type Point } from './sim/graph';
 import type { Car, Valet, World } from './sim/world';
 import type { LotRenderer } from './render/renderer';
@@ -18,13 +19,20 @@ export class InputController {
     private world: () => World,
     private view: () => LotRenderer,
     private cfg: Config,
-    private toast: (text: string, tone: 'good' | 'bad' | 'info', at?: Point) => void,
+    private toastFn: (text: string, tone: 'good' | 'bad' | 'info', at?: Point) => void,
+    private play: (name: SoundName) => void = () => undefined,
   ) {
     el.addEventListener('pointerdown', this.down);
     el.addEventListener('pointermove', this.move);
     el.addEventListener('pointerup', this.up);
     el.addEventListener('pointercancel', this.cancel);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  /** Toasts for mistakes also get the "nope" sound. */
+  private toast(text: string, tone: 'good' | 'bad' | 'info', at?: Point) {
+    if (tone === 'bad') this.play('invalid');
+    this.toastFn(text, tone, at);
   }
 
   private point(e: PointerEvent): Point | null {
@@ -145,6 +153,7 @@ export class InputController {
     if (car) {
       if (w.isQueued(car)) {
         const ok = w.cancelOrder(car);
+        this.play(ok ? 'cancel' : 'invalid');
         this.toast(ok ? 'Order removed' : 'Too late — already moving', 'info', car);
         view.pendingCar = null;
         return;
@@ -154,6 +163,7 @@ export class InputController {
         return;
       }
       view.pendingCar = view.pendingCar === car.id ? null : car.id;
+      this.play('tap');
       return;
     }
     const pending = view.pendingCar !== null ? w.cars.get(view.pendingCar) : undefined;
@@ -171,6 +181,7 @@ export class InputController {
       this.toast(res.reason ?? 'Nope', 'bad', p);
       return;
     }
+    this.play('queue');
     view.pendingCar = null;
   }
 

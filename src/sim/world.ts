@@ -79,13 +79,9 @@ export interface Ticket {
   angry: boolean;
 }
 
-export interface SimEvent {
-  type: 'toast';
-  text: string;
-  tone: 'good' | 'bad' | 'info';
-  x?: number;
-  z?: number;
-}
+export type SimEvent =
+  | { type: 'toast'; text: string; tone: 'good' | 'bad' | 'info'; x?: number; z?: number }
+  | { type: 'sfx'; name: 'keys' | 'wrongKeys' | 'tip' | 'noTip' | 'ticket' | 'arrival' | 'honk' | 'angry' | 'closing' };
 
 export interface DrivePlan {
   valid: boolean;
@@ -185,7 +181,10 @@ export class World {
     // Late-night patience for everyone already waiting.
     for (const t of this.tickets.values()) if (!t.angry) t.patience *= K.closingPatienceMultiplier;
     const any = inside.length > 0;
-    if (any) this.emit({ type: 'toast', text: 'Closing time: shoppers start heading out', tone: 'info' });
+    if (any) {
+      this.emit({ type: 'toast', text: 'Closing time: shoppers start heading out', tone: 'info' });
+      this.emit({ type: 'sfx', name: 'closing' });
+    }
   }
 
   get shiftOver(): boolean {
@@ -418,6 +417,7 @@ export class World {
         t.angry = true;
         this.stats.angry++;
         this.emit({ type: 'toast', text: 'A pickup customer is fuming — no tip now', tone: 'bad' });
+        this.emit({ type: 'sfx', name: 'angry' });
       }
     }
   }
@@ -561,7 +561,11 @@ export class World {
       }
       case 'waitingDropoff': {
         if (car.claimedBy !== null) return;
+        const before = car.curbWait;
         car.curbWait += dt;
+        // Impatient honk, once, partway through their patience.
+        const honkAt = this.cfg.audio.honkAt * this.cfg.customers.dropoffPatience;
+        if (honkAt > 0 && before < honkAt && car.curbWait >= honkAt) this.emit({ type: 'sfx', name: 'honk' });
         if (car.curbWait > this.cfg.customers.dropoffPatience) {
           this.cancelOrder(car);
           this.stats.lost++;
@@ -629,6 +633,7 @@ export class World {
     if (car.state === 'arriving') {
       car.state = 'waitingDropoff';
       car.curbWait = 0;
+      this.emit({ type: 'sfx', name: 'arrival' });
       return;
     }
     if (node.kind === 'lane' && car.waitingForCurb) {
@@ -667,6 +672,7 @@ export class World {
     const t: Ticket = { id: this.nextId++, carId: car.id, description: describeCar(car, this.cfg), store: car.store, age: 0, patience: this.cfg.customers.pickupPatience * (this.closing && this.maxArrivals !== null ? this.cfg.career.closingPatienceMultiplier : 1), angry: false };
     car.ticketId = t.id;
     this.tickets.set(t.id, t);
+    this.emit({ type: 'sfx', name: 'ticket' });
   }
 
   private completePickup(car: Car) {
@@ -686,6 +692,7 @@ export class World {
     this.stats.served++;
     const text = tip > 0 ? `+$${tip + fee} ($${tip} tip + $${fee} parking)` : `+$${fee} parking, no tip`;
     this.emit({ type: 'toast', text, tone: tip > 0 ? 'good' : 'bad', x: car.x, z: car.z });
+    this.emit({ type: 'sfx', name: tip > 0 ? 'tip' : 'noTip' });
   }
 
   private sendToExit(car: Car) {
@@ -852,6 +859,7 @@ export class World {
       car.state = 'awaitingDrive';
       car.valetId = v.id;
       v.state = 'inCar';
+      this.emit({ type: 'sfx', name: 'keys' });
       if (v.current && v.current.carId === car.id) this.autoDrive(car, v.current);
       return;
     }
@@ -863,6 +871,7 @@ export class World {
     }
     this.stats.wrongKeys++;
     this.emit({ type: 'toast', text: car ? "Keys don't fit — wrong car!" : 'That car is gone', tone: 'bad', x: v.x, z: v.z });
+    this.emit({ type: 'sfx', name: 'wrongKeys' });
     v.state = 'keyFail';
     v.timer = this.cfg.valet.keyFailTime;
   }

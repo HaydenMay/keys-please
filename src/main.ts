@@ -2,6 +2,7 @@ import GUI from 'lil-gui';
 import './style.css';
 import { clearSavedConfig, defaultConfig, loadConfig, saveConfig } from './config';
 import { applyCareer, buy, currentLevelText, customersThisShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld } from './career';
+import { Sfx, type SoundName } from './audio';
 import { InputController } from './input';
 import { LotRenderer } from './render/renderer';
 import { randomSeed } from './sim/rng';
@@ -28,8 +29,15 @@ let world = makeWorld();
 let view = new LotRenderer(stage, world, cfg);
 const hud = new Hud(cfg, () => world, () => view, { restart: () => restart(true), tune: () => toggleGui() }, () => (cfg.career.enabled ? career : null));
 const toast = hud.toast.bind(hud);
-new InputController(stage, () => world, () => view, cfg, toast);
-world.on((e) => toast(e.text, e.tone, e.x !== undefined ? { x: e.x, z: e.z! } : undefined));
+const sfx = new Sfx(cfg);
+const play = (name: SoundName) => sfx.play(name);
+hud.attachSound(sfx);
+const onWorldEvent = (e: import('./sim/world').SimEvent) => {
+  if (e.type === 'sfx') play(e.name);
+  else toast(e.text, e.tone, e.x !== undefined ? { x: e.x, z: e.z! } : undefined);
+};
+new InputController(stage, () => world, () => view, cfg, toast, play);
+world.on(onWorldEvent);
 
 function restart(newSeed: boolean) {
   if (newSeed) seed = randomSeed();
@@ -37,18 +45,19 @@ function restart(newSeed: boolean) {
   world = makeWorld();
   gui?.controllersRecursive().forEach((c) => c.updateDisplay());
   view = new LotRenderer(stage, world, cfg);
-  world.on((e) => toast(e.text, e.tone, e.x !== undefined ? { x: e.x, z: e.z! } : undefined));
+  world.on(onWorldEvent);
   hud.reset();
 }
 
 new ResizeObserver(() => view.resize()).observe(stage);
 
 // Debug handle for the console and automated play tests.
-(window as any).kp = { get world() { return world; }, get view() { return view; }, cfg };
+(window as any).kp = { get world() { return world; }, get view() { return view; }, cfg, sfx };
 
 // ---------- career: end of shift + shop ----------
 function endShift() {
   shopOpen = true;
+  play('shiftEnd');
   const s = world.stats;
   const finished = career.shift;
   career.bank += s.earnings;
@@ -72,7 +81,7 @@ function endShift() {
         const cost = nextCost(cfg, career, id);
         return { id, name: u.name, description: u.description, current: currentLevelText(cfg, career, id), cost, affordable: cost !== null && career.bank >= cost };
       }),
-      onBuy: (id) => { if (buy(cfg, career, id)) render(); },
+      onBuy: (id) => { if (buy(cfg, career, id)) { play('purchase'); render(); } },
       onNext: () => {
         shopOpen = false;
         hud.hideShop();
@@ -105,7 +114,7 @@ const ranges: Record<string, [number, number, number]> = {
   spawnInterval: [2, 40, 0.5], spawnJitter: [0, 15, 0.5], startParked: [0, 30, 1],
   pickupPatience: [5, 180, 5], dropoffPatience: [5, 180, 5], streetPatience: [5, 180, 5], maxTip: [0, 100, 1], minTip: [0, 50, 1], handoffTime: [0, 5, 0.1], laneHandoffAfter: [0, 30, 0.5],
   stallsPerRow: [2, 16, 1], rowPairs: [1, 3, 1], stallWidth: [2.4, 4, 0.1], stallDepth: [4.5, 7, 0.1], aisleWidth: [5, 10, 0.5], sideLaneWidth: [5, 10, 0.5], curbSpots: [1, 6, 1], pickupOnlySpots: [0, 3, 1], layoutRowLength: [2, 20, 1], planterStrip: [0, 8, 0.5], treeSpacing: [0, 20, 0.5], curbSpacing: [5, 12, 0.2], mallVisible: [0, 8, 0.2],
-  padding: [0, 6, 0.5], podiumOffset: [-12, 12, 0.5], cameraTiltDeg: [0, 60, 1], extraChanceStart: [0, 1, 0.05], extraChancePerShift: [0, 0.5, 0.05], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSecondsPerPickup: [0, 30, 0.5], closingMax: [0, 300, 5], closingPatienceMultiplier: [1, 4, 0.1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
+  padding: [0, 6, 0.5], volume: [0, 1.5, 0.05], honkAt: [0, 1, 0.05], podiumOffset: [-12, 12, 0.5], cameraTiltDeg: [0, 60, 1], extraChanceStart: [0, 1, 0.05], extraChancePerShift: [0, 0.5, 0.05], extraChance: [0, 1, 0.05], closingMin: [0, 60, 1], closingSecondsPerPickup: [0, 30, 0.5], closingMax: [0, 300, 5], closingPatienceMultiplier: [1, 4, 0.1], idleFastForward: [1, 8, 0.5], stayMin: [5, 400, 5], stayMax: [5, 600, 5], weight: [0, 10, 0.5], tipMultiplier: [0, 4, 0.1], parkingRatePerMinute: [0, 20, 0.5],
 };
 const needsRestart = new Set(['count', 'startParked', 'stallsPerRow', 'rowPairs', 'stallWidth', 'stallDepth', 'aisleWidth', 'sideLaneWidth', 'curbSpots', 'pickupOnlySpots', 'layoutRowLength', 'mallVisible', 'curbSpacing', 'planterStrip']);
 

@@ -204,6 +204,21 @@ export const defaultConfig = {
       express: { name: 'Express curb spot', description: 'Turns one curb spot into pickups-only', costs: [110] },
     } as Record<string, { name: string; description: string; costs: number[] }>,
   },
+  /** Sound effects (synthesized). Each sound's volume is 0–2; 0 turns it off. */
+  audio: {
+    enabled: true,
+    volume: 0.8,
+    /** iPhone: keep playing sounds with the ringer switch on silent (may pause other audio). */
+    ignoreSilentSwitch: false,
+    /** Honk when a waiting drop-off has used this share of their patience (0 = never). */
+    honkAt: 0.6,
+    sounds: {
+      tap: 0.6, queue: 1, cancel: 1, invalid: 1,
+      keys: 1, wrongKeys: 1, tip: 1, noTip: 1,
+      ticket: 1, arrival: 0.7, honk: 1, angry: 1,
+      closing: 1, shiftEnd: 1, purchase: 1,
+    },
+  },
   /** One color per valet; their order badges use the same color. */
   valetColors: {
     valet1: '#d9473f',

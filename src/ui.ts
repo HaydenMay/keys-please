@@ -1,4 +1,5 @@
 import type { CareerState } from './career';
+import type { Sfx } from './audio';
 import type { Config } from './config';
 import type { Point } from './sim/graph';
 import type { World } from './sim/world';
@@ -38,6 +39,13 @@ export class Hud {
     help.addEventListener('click', () => help.classList.add('hidden'));
     window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); this.togglePause(); } });
     this.refreshMode();
+  }
+
+  attachSound(sfx: Sfx) {
+    const btn = document.getElementById('mute-btn') as HTMLButtonElement;
+    const show = () => { btn.textContent = sfx.muted ? '🔇' : '🔊'; btn.title = sfx.muted ? 'Sound off' : 'Sound on'; };
+    btn.addEventListener('click', () => { sfx.setMuted(!sfx.muted); show(); });
+    show();
   }
 
   togglePause() {

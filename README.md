@@ -17,6 +17,7 @@ Play: https://haydenmay.github.io/keys-please/ (deployed automatically from `mai
 - **Curb:** any curb spot works for a pickup, even a busy one. If every spot is taken, the valet pulls into the curb lane and waits. After a few seconds, the customer walks out to the car there instead. New arrivals can't take a curb spot that an incoming pickup needs, so they wait on the street, and they give up after 30s.
 - **Other valet modes** (top button): **Tap** sends the nearest valet but you drag the car yourself; **Draw** means you drag everything.
 - **Tune** opens a panel with every number and color. Settings marked ↻ need a restart. **Save tuning** keeps your settings on that device.
+- **Sound:** synthesized effects (no audio files): key jingle, tip cha-ching, desk bell for pickups, impatient honk, wrong-key buzz, closing and end-of-shift chimes. 🔊 toggles mute (remembered). The volume of every sound is in Tune → audio. On iPhone, the ringer switch mutes web sounds unless `audio.ignoreSilentSwitch` is on.
 - `?seed=123` in the URL replays a specific shift. Space pauses.
 
 ## What we're testing
