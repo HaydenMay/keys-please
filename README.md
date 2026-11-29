@@ -18,6 +18,7 @@ Play: https://haydenmay.github.io/keys-please/ (deployed automatically from `mai
 - **Other valet modes** (top button): **Tap** sends the nearest valet but you drag the car yourself; **Draw** means you drag everything.
 - **Tune** opens a panel with every number and color. Settings marked ↻ need a restart. **Save tuning** keeps your settings on that device.
 - **Sound:** synthesized effects (no audio files): key jingle, tip cha-ching, desk bell for pickups, impatient honk, wrong-key buzz, closing and end-of-shift chimes. 🔊 toggles mute (remembered). The volume of every sound is in Tune → audio. On iPhone, the ringer switch mutes web sounds unless `audio.ignoreSilentSwitch` is on.
+- **Icons:** custom PNGs in `public/icons/`, sliced from the sheets in `art/source/` by `tools/slice-icons.py` (magenta background is keyed out). File names are in config `icons`, so you can swap art without touching code; with icons off, the UI falls back to text.
 - `?seed=123` in the URL replays a specific shift. Space pauses.
 
 ## What we're testing

@@ -85,3 +85,25 @@ button:active { background: #3a414c; }
 #ff.hidden { display: none; }
 #side { position: relative; }
 #more-tickets { display: none; position: sticky; bottom: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--warn); background: linear-gradient(transparent, var(--panel) 40%); padding: 10px 0 2px; }
+
+/* Icons */
+img.ico { display: inline-block; vertical-align: middle; object-fit: contain; flex: none; -webkit-user-drag: none; user-select: none; pointer-events: none; }
+#buttons button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; min-height: 34px; padding: 4px 8px; }
+#stats { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+#stats .st { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+#stats .seed { font-size: 11px; }
+.side-title { display: flex; align-items: center; gap: 5px; }
+.side-title img.ico { width: 18px; height: 18px; }
+.ticket .t-label { display: flex; align-items: center; gap: 4px; }
+.ticket .t-label img.ico { width: 18px; height: 18px; }
+.store-label { display: flex; align-items: center; gap: 4px; }
+.store-label img.ico { width: 18px; height: 18px; margin: -2px 0; }
+#shop .upgrade { justify-content: flex-start; }
+#shop .upgrade .u-text { flex: 1; min-width: 0; }
+#shop .summary .row span, #shop .bank, #shop h3 { display: flex; align-items: center; gap: 6px; }
+#ff { display: flex; align-items: center; gap: 6px; }
+#more-tickets img.ico { width: 14px; height: 14px; }
+@media (orientation: portrait) {
+  #stats .seed { display: none; }
+  #buttons button { min-width: 34px; min-height: 32px; padding: 3px 7px; }
+}

@@ -1,5 +1,6 @@
 import type { CareerState } from './career';
 import type { Sfx } from './audio';
+import { Icons } from './icons';
 import type { Config } from './config';
 import type { Point } from './sim/graph';
 import type { World } from './sim/world';
@@ -17,6 +18,7 @@ export class Hud {
   private badgePool: HTMLElement[] = [];
   private labelPool: HTMLElement[] = [];
   paused = false;
+  private icons: Icons;
 
   constructor(
     private cfg: Config,
@@ -25,6 +27,13 @@ export class Hud {
     handlers: { restart: () => void; tune: () => void },
     private career: () => CareerState | null = () => null,
   ) {
+    this.icons = new Icons(cfg);
+    this.setIconButton('restart-btn', 'restart', 'Restart shift', 'New shift');
+    this.setIconButton('tune-btn', 'tune', 'Tuning', 'Tune');
+    this.setIconButton('help-btn', 'help', 'How to play', '?');
+    document.getElementById('ff')!.innerHTML = `${this.icons.ui('fastForward', '', '')} Fast-forwarding: nothing needs you`;
+    const title = document.querySelector('#side .side-title')!;
+    title.insertAdjacentHTML('afterbegin', this.icons.ui('ticket', '', ''));
     this.modeBtn.addEventListener('click', () => {
       const order = ['queue', 'tap', 'draw'] as const;
       cfg.controls.valetMode = order[(order.indexOf(cfg.controls.valetMode) + 1) % order.length];
@@ -41,26 +50,41 @@ export class Hud {
     this.refreshMode();
   }
 
+  private setIconButton(id: string, icon: string, title: string, fallback: string) {
+    const b = document.getElementById(id)!;
+    b.innerHTML = this.icons.ui(icon, title, fallback);
+    b.title = title;
+    b.setAttribute('aria-label', title);
+  }
+
   attachSound(sfx: Sfx) {
     const btn = document.getElementById('mute-btn') as HTMLButtonElement;
-    const show = () => { btn.textContent = sfx.muted ? '🔇' : '🔊'; btn.title = sfx.muted ? 'Sound off' : 'Sound on'; };
+    const show = () => {
+      btn.innerHTML = sfx.muted ? this.icons.ui('soundOff', 'Sound off', 'Sound off') : this.icons.ui('soundOn', 'Sound on', 'Sound on');
+      btn.title = sfx.muted ? 'Sound off' : 'Sound on';
+    };
     btn.addEventListener('click', () => { sfx.setMuted(!sfx.muted); show(); });
     show();
   }
 
   togglePause() {
     this.paused = !this.paused;
-    this.pauseBtn.textContent = this.paused ? '▶' : '❚❚';
+    this.pauseBtn.innerHTML = this.paused ? this.icons.ui('play', 'Resume', '▶') : this.icons.ui('pause', 'Pause', '❚❚');
+    this.pauseBtn.title = this.paused ? 'Resume' : 'Pause';
   }
 
   refreshMode() {
-    const names = { queue: 'Valets: Queue', tap: 'Valets: Tap', draw: 'Valets: Draw' } as const;
-    this.modeBtn.textContent = names[this.cfg.controls.valetMode];
+    const names = { queue: 'Queue', tap: 'Tap', draw: 'Draw' } as const;
+    const icon = { queue: 'modeQueue', tap: 'modeTap', draw: 'modeDraw' } as const;
+    const m = this.cfg.controls.valetMode;
+    const ic = this.icons.ui(icon[m], '');
+    this.modeBtn.innerHTML = ic ? `${ic}<span>${names[m]}</span>` : `Valets: ${names[m]}`;
+    this.modeBtn.title = `Valet controls: ${names[m]} (tap to switch)`;
   }
 
   showShop(o: {
     shift: number;
-    summary: [string, string][];
+    summary: [string, string, string][];
     bank: number;
     nextShift: number;
     nextCustomers: number;
@@ -70,19 +94,19 @@ export class Hud {
   }) {
     const shop = document.getElementById('shop')!;
     shop.classList.remove('hidden');
-    const rows = o.summary.map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');
+    const rows = o.summary.map(([k, v, ic]) => `<div class="row"><span>${this.icons.ui(ic, '')}${k}</span><b>${v}</b></div>`).join('');
     const items = o.items
       .map((it) => {
         const label = it.cost === null ? 'Maxed' : `$${it.cost}`;
-        return `<div class="upgrade"><div><div class="u-name">${it.name}</div><div class="u-desc">${it.description} · now ${it.current}</div></div>
+        return `<div class="upgrade">${this.icons.upgrade(it.id)}<div class="u-text"><div class="u-name">${it.name}</div><div class="u-desc">${it.description} · now ${it.current}</div></div>
           <button data-id="${it.id}" ${it.affordable ? '' : 'disabled'}>${label}</button></div>`;
       })
       .join('');
     shop.innerHTML = `<div class="card">
       <h2>Shift ${o.shift} complete</h2>
       <div class="summary">${rows}</div>
-      <div class="bank">Bank: <b>$${o.bank}</b></div>
-      <h3>Upgrades</h3>
+      <div class="bank">${this.icons.ui('bank', '', '', true)}Bank: <b>$${o.bank}</b></div>
+      <h3>${this.icons.ui('shop', '')}Upgrades</h3>
       <div class="upgrades">${items}</div>
       <button class="next">Start shift ${o.nextShift} (${o.nextCustomers} customers)</button>
     </div>`;
@@ -168,11 +192,12 @@ export class Hud {
         usedL++;
         const st = w.storeOf(car);
         const p = view.worldToScreen({ x: car.x, z: car.z });
-        el.style.display = 'block';
+        el.style.display = 'flex';
         el.style.left = `${p.x}px`;
         el.style.top = `${p.y - 26}px`;
         el.style.borderColor = st.color;
-        el.innerHTML = `<b style="color:${st.color}">${car.store}</b> <span>${formatStay(st.stayMin, st.stayMax)}</span>`;
+        const html = `${this.icons.store(car.store, false)}<b style="color:${st.color}">${car.store}</b> <span>${formatStay(st.stayMin, st.stayMax)}</span>`;
+        if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
       }
     }
     for (let i = usedL; i < this.labelPool.length; i++) this.labelPool[i].style.display = 'none';
@@ -184,13 +209,30 @@ export class Hud {
     const s = w.stats;
     const free = w.lot.stalls.filter((id) => w.lot.nodes[id].occupant === null).length;
     const c = this.career();
-    const careerText = c && w.maxArrivals !== null ? `<span class="shift">Shift ${c.shift} · ${Math.min(w.arrivals, w.maxArrivals)}/${w.maxArrivals} customers · bank $${c.bank}</span> · ` : '';
-    (document.getElementById('restart-btn') as HTMLButtonElement).textContent = c ? 'Restart shift' : 'New shift';
-    this.stats.innerHTML =
-      careerText +
-      `<b>$${s.earnings}</b> <span class="dim">($${s.tips} tips + $${s.fees} parking)</span> · ${s.served} served · ${s.lost} lost · ${s.wrongKeys} wrong keys` +
-      ` · ${free}/${w.lot.stalls.length} stalls free${w.queue ? ` · <span class="warn">${w.queue} waiting on the street</span>` : ''}` +
-      ` · <span class="dim">seed ${w.seed}</span>`;
+    const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
+    const restartTitle = c ? 'Restart shift' : 'New shift';
+    if (restartBtn.title !== restartTitle) this.setIconButton('restart-btn', 'restart', restartTitle, restartTitle);
+    // Each stat: icon + value (word as tooltip), or "value word" when icons are off.
+    const stat = (icon: string, value: string, word: string, cls = '') => {
+      const ic = this.icons.ui(icon, word);
+      return `<span class="st ${cls}" title="${word}">${ic ? `${ic}${value}` : `${value} ${word}`}</span>`;
+    };
+    const parts: string[] = [];
+    if (c && w.maxArrivals !== null) {
+      parts.push(`<span class="shift">${stat('clock', `Shift ${c.shift}`, '')}</span>`);
+      parts.push(stat('customers', `${Math.min(w.arrivals, w.maxArrivals)}/${w.maxArrivals}`, 'customers'));
+      parts.push(stat('bank', `$${c.bank}`, 'bank'));
+    }
+    parts.push(`<b>${stat('cash', `$${s.earnings}`, 'earned this shift')}</b>`);
+    parts.push(`<span class="dim">${stat('tip', `$${s.tips}`, 'tips')} ${stat('parking', `$${s.fees}`, 'parking')}</span>`);
+    parts.push(stat('served', `${s.served}`, 'served'));
+    parts.push(stat('lost', `${s.lost}`, 'lost', s.lost ? 'warn' : ''));
+    parts.push(stat('wrongKeys', `${s.wrongKeys}`, 'wrong keys', s.wrongKeys ? 'warn' : ''));
+    parts.push(stat('stalls', `${free}/${w.lot.stalls.length}`, 'stalls free'));
+    if (w.queue) parts.push(stat('street', `${w.queue}`, 'waiting on the street', 'warn'));
+    parts.push(`<span class="dim seed">seed ${w.seed}</span>`);
+    const html = parts.join(' ');
+    if (this.stats.dataset.html !== html) { this.stats.innerHTML = html; this.stats.dataset.html = html; }
 
     // Pickup tickets: oldest first.
     const live = [...w.tickets.values()].sort((a, b) => b.age - a.age);
@@ -201,7 +243,7 @@ export class Hud {
       if (!el) {
         el = document.createElement('div');
         el.className = 'ticket';
-        el.innerHTML = `<div class="t-label"><span class="t-store"></span></div><div class="t-desc"></div><div class="t-bar"><i></i></div>`;
+        el.innerHTML = `<div class="t-label">${this.icons.store(t.store, false)}<span class="t-store"></span></div><div class="t-desc"></div><div class="t-bar"><i></i></div>`;
         el.querySelector('.t-desc')!.textContent = t.description;
         const storeEl = el.querySelector('.t-store') as HTMLElement;
         storeEl.textContent = t.store.toUpperCase();
@@ -221,7 +263,8 @@ export class Hud {
     const bottom = side.getBoundingClientRect().bottom;
     const hidden = [...this.ticketEls.values()].filter((e) => e.getBoundingClientRect().bottom > bottom + 1).length;
     const more = document.getElementById('more-tickets')!;
-    more.textContent = hidden ? `▼ ${hidden} more` : '';
+    const moreHtml = hidden ? `${this.icons.ui('more', '', '▼')} ${hidden} more` : '';
+    if (more.dataset.html !== moreHtml) { more.innerHTML = moreHtml; more.dataset.html = moreHtml; }
     more.style.display = hidden ? 'block' : 'none';
     // Keep DOM order matching urgency.
     live.forEach((t) => this.tickets.appendChild(this.ticketEls.get(t.id)!));

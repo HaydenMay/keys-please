@@ -219,6 +219,31 @@ export const defaultConfig = {
       closing: 1, shiftEnd: 1, purchase: 1,
     },
   },
+  /**
+   * UI icons: PNGs in public/icons/. Swap a file name to use different art; clear it (or set
+   * enabled false) to fall back to text. Store and upgrade icons are keyed by their config id.
+   */
+  icons: {
+    enabled: true,
+    /** Icon size in the top bar and stats, in px. */
+    size: 20,
+    /** Icon size on tickets, curb labels and the shop. */
+    largeSize: 28,
+    files: {
+      pause: 'pause.png', play: 'play.png', soundOn: 'sound-on.png', soundOff: 'sound-off.png',
+      restart: 'restart.png', tune: 'tune.png', help: 'help.png',
+      modeQueue: 'mode-queue.png', modeTap: 'mode-tap.png', modeDraw: 'mode-draw.png',
+      fastForward: 'fast-forward.png', more: 'more.png', unlock: 'unlock.png', shop: 'shop.png',
+      clock: 'clock.png', cash: 'cash.png', tip: 'tip.png', parking: 'parking.png', served: 'served.png',
+      lost: 'lost.png', wrongKeys: 'wrong-keys.png', stalls: 'stalls.png', street: 'street.png',
+      customers: 'customers.png', bank: 'bank.png', keys: 'keys.png', ticket: 'ticket.png',
+    } as Record<string, string>,
+    stores: { Gym: 'store-gym.png', Diner: 'store-diner.png', Steakhouse: 'store-steakhouse.png', Movie: 'store-movie.png' } as Record<string, string>,
+    upgrades: {
+      valet: 'upgrade-valet.png', lot: 'upgrade-lot.png', curb: 'upgrade-curb.png',
+      shoes: 'upgrade-shoes.png', keyboard: 'upgrade-keyboard.png', express: 'upgrade-express.png',
+    } as Record<string, string>,
+  },
   /** One color per valet; their order badges use the same color. */
   valetColors: {
     valet1: '#d9473f',

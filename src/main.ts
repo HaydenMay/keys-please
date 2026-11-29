@@ -52,7 +52,7 @@ function restart(newSeed: boolean) {
 new ResizeObserver(() => view.resize()).observe(stage);
 
 // Debug handle for the console and automated play tests.
-(window as any).kp = { get world() { return world; }, get view() { return view; }, cfg, sfx };
+(window as any).kp = { get world() { return world; }, get view() { return view; }, cfg, sfx, hud };
 
 // ---------- career: end of shift + shop ----------
 function endShift() {
@@ -67,12 +67,12 @@ function endShift() {
     hud.showShop({
       shift: finished,
       summary: [
-        ['Earned', `$${s.earnings}`],
-        ['Tips', `$${s.tips}`],
-        ['Parking', `$${s.fees}`],
-        ['Customers served', `${s.served}`],
-        ['Customers lost', `${s.lost}`],
-        ['Wrong keys', `${s.wrongKeys}`],
+        ['Earned', `$${s.earnings}`, 'cash'],
+        ['Tips', `$${s.tips}`, 'tip'],
+        ['Parking', `$${s.fees}`, 'parking'],
+        ['Customers served', `${s.served}`, 'served'],
+        ['Customers lost', `${s.lost}`, 'lost'],
+        ['Wrong keys', `${s.wrongKeys}`, 'wrongKeys'],
       ],
       bank: career.bank,
       nextShift: career.shift,
