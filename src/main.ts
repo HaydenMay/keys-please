@@ -1,7 +1,7 @@
 import GUI from 'lil-gui';
 import './style.css';
 import { clearSavedConfig, defaultConfig, loadConfig, saveConfig } from './config';
-import { applyCareer, buy, currentLevelText, customersThisShift, finishShift, isFinalShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld, shiftName } from './career';
+import { applyCareer, buy, currentLevelText, customersThisShift, allMaxed, finishShift, isFinalShift, loadCareer, newCareer, nextCost, saveCareer, setupWorld, shiftName, upgradeProgress } from './career';
 import { Sfx, type SoundName } from './audio';
 import { InputController } from './input';
 import { LotRenderer } from './render/renderer';
@@ -23,6 +23,7 @@ try { dev = localStorage.getItem(DEV_KEY) === '1'; } catch { /* ignore */ }
 document.body.classList.toggle('dev', dev);
 
 let career = loadCareer();
+if (!career.won && career.finalAt === null && allMaxed(cfg, career)) { career.finalAt = career.shift; saveCareer(career); }
 let shopOpen = false;
 
 function makeWorld(): World {
@@ -70,11 +71,11 @@ function endShift() {
   const s = world.stats;
   const finished = career.shift;
   const stars = finishShift(cfg, career, s);
-  const wonNow = isFinalShift(cfg, finished) && !career.won;
+  const wonNow = isFinalShift(career, finished) && !career.won;
   if (wonNow) { career.won = true; saveCareer(career); }
   const render = () => {
     hud.showShop({
-      title: `${shiftName(cfg, finished)} complete`,
+      title: `${shiftName(cfg, career, finished)} complete`,
       stars,
       summary: [
         ['Earned', `$${s.earnings}`, 'cash'],
@@ -85,8 +86,8 @@ function endShift() {
         ['Wrong keys', `${s.wrongKeys}`, 'wrongKeys'],
       ],
       bank: career.bank,
-      nextLabel: `Start ${isFinalShift(cfg, career.shift) ? cfg.career.finalShiftName : `shift ${career.shift}`} (${customersThisShift(cfg, career)} customers)`,
-      note: isFinalShift(cfg, career.shift) ? `Next up: ${cfg.career.finalShiftName}, the busiest shift of the year. Spend wisely.` : '',
+      nextLabel: `Start ${isFinalShift(career, career.shift) ? cfg.career.finalShiftName : `shift ${career.shift}`} (${customersThisShift(cfg, career)} customers)`,
+      note: shopNote(),
       items: Object.entries(cfg.career.upgrades).map(([id, u]) => {
         const cost = nextCost(cfg, career, id);
         return { id, name: u.name, description: u.description, current: currentLevelText(cfg, career, id), cost, affordable: cost !== null && career.bank >= cost };
@@ -113,11 +114,20 @@ function endShift() {
   } else render();
 }
 
+/** What's left before the finale, for the shop. */
+function shopNote(): string {
+  const name = cfg.career.finalShiftName;
+  if (isFinalShift(career, career.shift)) return `Every upgrade bought. Next up: ${name}, the busiest shift of the year.`;
+  if (career.won) return '';
+  const p = upgradeProgress(cfg, career);
+  return `Upgrades ${p.owned}/${p.total}. Buy them all to unlock ${name}.`;
+}
+
 function showTitle() {
   const totalStars = Object.values(career.stars).reduce((a, b) => a + b, 0);
   const started = career.shift > 1 || career.bank > 0;
   hud.showTitle({
-    progress: cfg.career.enabled && started ? `${shiftName(cfg, career.shift)} · $${career.bank} banked · ${totalStars} ★` : null,
+    progress: cfg.career.enabled && started ? `${shiftName(cfg, career, career.shift)} · $${career.bank} banked · ${totalStars} ★` : null,
     onContinue: () => restart(true),
     onNew: () => resetCareer(),
     onHelp: () => document.getElementById('help')!.classList.remove('hidden'),

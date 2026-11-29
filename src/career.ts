@@ -11,6 +11,8 @@ export interface CareerState {
   levels: Record<string, number>;
   /** Beat the final shift. */
   won: boolean;
+  /** The shift that is the finale, set when the last upgrade is bought. */
+  finalAt: number | null;
   /** Best stars earned per shift number. */
   stars: Record<number, number>;
   totals: { earned: number; served: number; lost: number };
@@ -19,7 +21,7 @@ export interface CareerState {
 const KEY = 'keys-please.career.v1';
 
 export function newCareer(): CareerState {
-  return { shift: 1, bank: 0, levels: {}, won: false, stars: {}, totals: { earned: 0, served: 0, lost: 0 } };
+  return { shift: 1, bank: 0, levels: {}, won: false, finalAt: null, stars: {}, totals: { earned: 0, served: 0, lost: 0 } };
 }
 
 export function loadCareer(): CareerState {
@@ -28,7 +30,7 @@ export function loadCareer(): CareerState {
     if (raw) {
       const s = JSON.parse(raw);
       if (typeof s.shift === 'number' && typeof s.bank === 'number')
-        return { ...newCareer(), ...s, levels: s.levels ?? {}, stars: s.stars ?? {}, totals: { ...newCareer().totals, ...(s.totals ?? {}) } };
+        return { ...newCareer(), ...s, finalAt: s.finalAt ?? null, levels: s.levels ?? {}, stars: s.stars ?? {}, totals: { ...newCareer().totals, ...(s.totals ?? {}) } };
     }
   } catch {
     /* storage unavailable */
@@ -65,21 +67,45 @@ export function buy(cfg: Config, state: CareerState, id: string): boolean {
   if (cost === null || state.bank < cost) return false;
   state.bank -= cost;
   state.levels[id] = level(state, id) + 1;
+  // Last upgrade bought: the next shift is the finale.
+  if (!state.won && state.finalAt === null && allMaxed(cfg, state)) state.finalAt = state.shift;
   saveCareer(state);
   return true;
 }
 
-export function isFinalShift(cfg: Config, shift: number): boolean {
-  return shift === cfg.career.finalShift;
+/** Highest level an upgrade can reach. */
+export function maxLevel(cfg: Config, id: string): number {
+  const n = cfg.career.upgrades[id]?.costs.length ?? 0;
+  return id === 'lot' ? Math.min(n, cfg.career.lotLevels.length - 1) : n;
 }
 
-export function shiftName(cfg: Config, shift: number): string {
-  return isFinalShift(cfg, shift) ? cfg.career.finalShiftName : `Shift ${shift}`;
+/** Upgrade levels bought so far, out of the total. */
+export function upgradeProgress(cfg: Config, state: CareerState): { owned: number; total: number } {
+  let owned = 0, total = 0;
+  for (const id of Object.keys(cfg.career.upgrades)) {
+    const max = maxLevel(cfg, id);
+    total += max;
+    owned += Math.min(level(state, id), max);
+  }
+  return { owned, total };
+}
+
+export function allMaxed(cfg: Config, state: CareerState): boolean {
+  const p = upgradeProgress(cfg, state);
+  return p.owned >= p.total;
+}
+
+export function isFinalShift(state: CareerState, shift: number): boolean {
+  return state.finalAt === shift;
+}
+
+export function shiftName(cfg: Config, state: CareerState, shift: number): string {
+  return isFinalShift(state, shift) ? cfg.career.finalShiftName : `Shift ${shift}`;
 }
 
 export function customersThisShift(cfg: Config, state: CareerState): number {
   const base = cfg.career.baseCustomers + cfg.career.customersPerShift * (state.shift - 1);
-  return Math.max(1, Math.round(base * (isFinalShift(cfg, state.shift) ? cfg.career.finalCustomerMultiplier : 1)));
+  return Math.max(1, Math.round(base * (isFinalShift(state, state.shift) ? cfg.career.finalCustomerMultiplier : 1)));
 }
 
 /** 1–3 stars from the share of customers served. */
@@ -114,7 +140,7 @@ export function applyCareer(cfg: Config, state: CareerState) {
   // Express curb spot converts an existing curb spot (always leaves at least one for drop-offs).
   cfg.lot.pickupOnlySpots = Math.min(level(state, 'express'), Math.max(0, cfg.lot.curbSpots - 1));
   cfg.valet.count = C.startValets + level(state, 'valet');
-  cfg.traffic.spawnInterval = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalStep * (state.shift - 1)) * (isFinalShift(cfg, state.shift) ? C.finalSpawnMultiplier : 1);
+  cfg.traffic.spawnInterval = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalStep * (state.shift - 1)) * (isFinalShift(state, state.shift) ? C.finalSpawnMultiplier : 1);
   cfg.traffic.startParked = 0;
 }
 

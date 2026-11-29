@@ -37,7 +37,9 @@ for (let i = 0; i < shifts; i++) {
   }
   const s = world.stats;
   const shift = career.shift;
+  const finale = career.finalAt === shift;
   const stars = finishShift(cfg, career, s);
+  if (finale) career.won = true;
   const bought: string[] = [];
   for (;;) {
     const options = Object.keys(cfg.career.upgrades)
@@ -49,7 +51,7 @@ for (let i = 0; i < shifts; i++) {
     bought.push(options[0].id);
   }
   console.log(
-    `shift ${shift}: ${world.maxArrivals} customers, ${(t / 60).toFixed(1)} min, earned $${s.earnings}, served ${s.served}, lost ${s.lost}, angry ${s.angry}, ${'*'.repeat(stars)}` +
+    `${finale ? 'BLACK FRIDAY ' : ''}shift ${shift}: ${world.maxArrivals} customers, ${(t / 60).toFixed(1)} min, earned $${s.earnings}, served ${s.served}, lost ${s.lost}, angry ${s.angry}, ${'*'.repeat(stars)}` +
       ` | stalls ${cfg.lot.stallsPerRow * cfg.lot.rowPairs * 2}, valets ${cfg.valet.count}, curb ${cfg.lot.curbSpots}` +
       ` | bought ${bought.join(', ') || 'nothing'}, bank $${career.bank}`,
   );

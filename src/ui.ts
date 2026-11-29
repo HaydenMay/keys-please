@@ -284,7 +284,7 @@ export class Hud {
     };
     const parts: string[] = [];
     if (c && w.maxArrivals !== null) {
-      parts.push(`<span class="shift">${stat('clock', shiftName(this.cfg, c.shift), '')}</span>`);
+      parts.push(`<span class="shift">${stat('clock', shiftName(this.cfg, c, c.shift), '')}</span>`);
       parts.push(stat('customers', `${Math.min(w.arrivals, w.maxArrivals)}/${w.maxArrivals}`, 'customers'));
       parts.push(stat('bank', `$${c.bank}`, 'bank'));
     }

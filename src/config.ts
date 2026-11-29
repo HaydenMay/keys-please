@@ -159,8 +159,7 @@ export const defaultConfig = {
    */
   career: {
     enabled: true,
-    /** The career's finish line: this shift is the big one. Beat it to win (you can keep playing after). */
-    finalShift: 15,
+    /** The career's finish line: the shift after you buy the last upgrade is the big one. Beat it to win (you can keep playing after). */
     finalShiftName: 'Black Friday',
     /** The final shift has this many times the usual customers, arriving this much more often (lower = faster). */
     finalCustomerMultiplier: 1.2,
