@@ -159,7 +159,7 @@ export class Hud {
     const el = document.getElementById('title')!;
     el.classList.remove('hidden');
     el.innerHTML = `<div class="card">
-      ${this.icons.ui('keys', '', '', true).replace('class="ico"', 'class="ico title-badge"')}
+      <img class="title-badge app" src="${import.meta.env.BASE_URL}icons/app-icon.png" alt="" draggable="false">
       <h1>Keys Please</h1>
       <p class="tagline">Run the valet stand. Find the right car. Keep the tips coming.</p>
       ${o.progress ? `<button class="next t-continue">Continue<small>${o.progress}</small></button>` : ''}

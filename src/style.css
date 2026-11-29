@@ -141,3 +141,4 @@ body:not(.dev) #tune-btn, body:not(.dev) #stats .seed, body:not(.dev) .lil-gui.r
 #coach.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 8px solid #f5c542; }
 #coach .coach-skip { display: block; margin: 5px 0 0 auto; padding: 0; background: none; border: none; color: rgba(30, 42, 68, 0.6); font-size: 11px; font-weight: 600; text-decoration: underline; pointer-events: auto; }
 @keyframes coach-bob { 50% { margin-top: -4px; } }
+#title .title-badge.app { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); margin-bottom: 12px; }

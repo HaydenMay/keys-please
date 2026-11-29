@@ -1,0 +1,16 @@
+{
+  "name": "Keys Please",
+  "short_name": "Keys Please",
+  "description": "Run the valet stand. Find the right car. Keep the tips coming.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f2228",
+  "theme_color": "#262a31",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
